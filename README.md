@@ -95,6 +95,7 @@ Everything beyond the core is off by default and costs nothing until you turn it
 - **Timezone**: the day turns over at midnight in the application timezone, set in Admin Settings, with per-workspace overrides. [Details](https://docs.usesecuro.com/docs/features/workspaces/)
 - **Attachment storage**: local disk by default, or a private S3-compatible bucket with `STORAGE_PROVIDER=s3`. [Guide](https://docs.usesecuro.com/docs/deployment/docker/#storing-attachments-in-s3)
 - **Plugins**: community plugins from a catalog with `PLUGINS_ENABLED=true`; plugins with code also need the `plugins` Compose profile and `PLUGINS_RUNNER_URL`. [Guide](https://docs.usesecuro.com/docs/features/plugins/)
+  - Instance operators raise `PLUGIN_ACTION_TIMEOUT_SECONDS` (default 60) and `PLUGIN_AI_TIMEOUT_SECONDS` (default 45) when their agent's provider answers slowly; a plugin may ask for a completion bound within that range.
 - **AI agents**: self-hosted assistants over your data, with tools, MCP servers, routines and memory, with `AGENTS_ENABLED=true`. [Guide](https://docs.usesecuro.com/docs/features/agents/)
 - **Document reading**: PDF statements and receipt photos read by one of your AI providers, picked in the workspace settings. [Guide](https://docs.usesecuro.com/docs/features/agents/#document-reading)
 - **Voice input**: dictate chat messages through a transcription model, turned on per workspace under **Voice input**. [Guide](https://docs.usesecuro.com/docs/features/agents/#voice-input)

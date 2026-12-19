@@ -96,6 +96,32 @@ data:
             proxy_set_header X-Forwarded-Proto $scheme;
         }
 
+        # A plugin action may wait on its AI agent for up to
+        # PLUGIN_ACTION_TIMEOUT_SECONDS (600s at most), which is longer than
+        # nginx's default 60s read timeout (issue #2113).
+        # Mirrors frontend/default.conf.template.
+        location ~ ^/api/plugins/[^/]+/[^/]+/actions/[^/]+$ {
+            resolver ${NGINX_RESOLVER} valid=5s;
+            set $upstream ${BACKEND_URL};
+            proxy_pass $upstream;
+            proxy_read_timeout 600s;
+
+            # Uses PROXY_HOST header to prevent 508 proxy loop on PaaS deploys
+            proxy_set_header Host ${PROXY_HOST};
+
+            # Resolves SSL/SNI handshake failures in cloud environments
+            proxy_ssl_server_name on;
+            proxy_ssl_verify ${PROXY_SSL_VERIFY};
+            proxy_ssl_verify_depth 2;
+            proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+            proxy_ssl_name $proxy_host;
+
+            # Forwards real client IPs without interfering with Host routing
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
         # Never cache index.html so new deployments are always picked up immediately.
         # The SPA fallback below reaches this block through an internal redirect,
         # and add_header here replaces the fallback's, so every app route served as

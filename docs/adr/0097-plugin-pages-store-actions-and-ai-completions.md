@@ -90,7 +90,10 @@ from the workspace's agent and nothing else from the agents module.
 - How long one action may run is `PLUGIN_ACTION_TIMEOUT_SECONDS` (60 s by
   default, 30–600), which the runner caps with `PLUGINS_CALL_TIMEOUT` and
   `PLUGINS_MAX_CALL_TIMEOUT`; an explicit longer call is allowed up to the
-  latter so a slow provider doesn't pin the plugin's slot forever.
+  latter so a slow provider doesn't pin the plugin's slot forever. The frontend
+  nginx config gives that route (`/api/plugins/{owner}/{name}/actions/{key}`)
+  a matching `proxy_read_timeout`, because its 60 s default would turn a long
+  analysis into a 504.
 
 ### AI completions for plugins
 

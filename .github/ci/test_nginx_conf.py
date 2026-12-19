@@ -178,6 +178,23 @@ class HelmChartConf(NginxConf, unittest.TestCase):
     conf = chart_conf()
 
 
+class PluginActionTimeout(unittest.TestCase):
+    """A plugin action may wait on its AI agent for up to 600s."""
+
+    SELECTOR = "location ~ ^/api/plugins/[^/]+/[^/]+/actions/[^/]+$ {"
+
+    def test_action_calls_get_the_long_read_timeout(self):
+        for name, conf in (("image", template_conf()), ("chart", chart_conf())):
+            with self.subTest(conf=name):
+                parts = conf.split(self.SELECTOR, 1)
+                self.assertEqual(len(parts), 2, f"plugin action location missing in {name}")
+                # Up to the next location block; `${NGINX_RESOLVER}` braces would
+                # otherwise cut it off early.
+                body = parts[1].split("location ", 1)[0]
+                self.assertIn("proxy_read_timeout 600s;", body)
+                self.assertIn("proxy_pass $upstream;", body)
+
+
 class ChartMirrorsTemplate(unittest.TestCase):
     def test_same_locations(self):
         """The chart's copy keeps the same location blocks as the image's."""

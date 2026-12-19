@@ -78,6 +78,7 @@ function resolveNginxLocation(locations: Map<string, string[]>, uri: string): st
 
 const SYNC_SELECTOR = '~ ^/api/connections/[^/]+/sync$'
 const OAUTH_CALLBACK_SELECTOR = '= /api/connections/oauth/callback'
+const PLUGIN_ACTION_SELECTOR = '~ ^/api/plugins/[^/]+/[^/]+/actions/[^/]+$'
 
 describe('nginx proxy configuration for manual connection sync (#2016)', () => {
   const dockerConfig = readFileSync(FRONTEND_NGINX_PATH, 'utf-8')
@@ -127,6 +128,27 @@ describe('nginx proxy configuration for manual connection sync (#2016)', () => {
       expect(resolveNginxLocation(locations, '/accounts')).toBe('/')
     },
   )
+
+  it.each(configs)('%s gives plugin action calls the 600s proxy_read_timeout', (_name, source) => {
+    const locations = parseLocations(source)
+    const actionDirectives = locations.get(PLUGIN_ACTION_SELECTOR)
+
+    expect(actionDirectives).toBeDefined()
+    expect(actionDirectives).toContain('proxy_read_timeout 600s;')
+    expect(actionDirectives).toContain('resolver ${NGINX_RESOLVER} valid=5s;')
+    expect(actionDirectives).toContain('set $upstream ${BACKEND_URL};')
+    expect(actionDirectives).toContain('proxy_pass $upstream;')
+    expect(actionDirectives).toContain('proxy_set_header Host ${PROXY_HOST};')
+    expect(actionDirectives).toContain('proxy_set_header X-Real-IP $remote_addr;')
+
+    // nginx location precedence must pick the action block, not plain `/api/`.
+    expect(resolveNginxLocation(locations, '/api/plugins/acme/ledger/actions/analyze')).toBe(
+      PLUGIN_ACTION_SELECTOR,
+    )
+    expect(resolveNginxLocation(locations, '/api/plugins/acme/ledger/records/suggestions')).toBe('/api/')
+    expect(resolveNginxLocation(locations, '/api/plugins/acme/ledger/actions/analyze/extra')).toBe('/api/')
+    expect(resolveNginxLocation(locations, '/api/accounts')).toBe('/api/')
+  })
 
   it('keeps Docker and Helm nginx location blocks in sync', () => {
     const dockerLocations = parseLocations(dockerConfig)
