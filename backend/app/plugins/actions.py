@@ -30,10 +30,13 @@ from app.services import access_token_service
 
 logger = logging.getLogger(__name__)
 
-#: How long one action call may run (the runner's own call timeout still caps it).
-ACTION_TIMEOUT_SECONDS = 60
-#: How long the action's token lives (the call is bounded by the timeout above).
-ACTION_TOKEN_TTL_SECONDS = 120
+#: How long one action call may run. The operator sets it with
+#: `PLUGIN_ACTION_TIMEOUT_SECONDS` (the runner's own call timeout still caps it).
+def action_timeout_seconds() -> int:
+    """The action call timeout, bounded so a stalled plugin can't pin a slot."""
+    return get_settings().plugin_action_timeout_seconds
+
+
 #: The largest arguments and result an action may carry.
 MAX_ARGS_BYTES = 64 * 1024
 MAX_RESULT_BYTES = 2 * 1024 * 1024
@@ -104,6 +107,7 @@ async def run_action(
     declared = [s.scope for s in manifest.api_scopes]
     scopes = [s for s in declared if can_write or not is_write_scope(s)]
     label = localized(action.name or manifest.name, lang)
+    timeout = action_timeout_seconds()
     token, raw = await access_token_service.create_token(
         session,
         workspace_id=workspace_id,
@@ -114,7 +118,8 @@ async def run_action(
         expires_in_days=None,
         commit=True,
         plugin_id=plugin_id,
-        expires_in_seconds=ACTION_TOKEN_TTL_SECONDS,
+        # The token has to outlive its own call, whatever the configured timeout.
+        expires_in_seconds=max(2 * timeout, 120),
         allow_empty_scopes=True,
     )
     token_id = token.id
@@ -134,7 +139,7 @@ async def run_action(
     async def call_once() -> Any:
         async with runner.RunnerClient() as client:
             return await client.call(
-                plugin_id, "action", params, securo=securo, commit=commit, timeout=ACTION_TIMEOUT_SECONDS
+                plugin_id, "action", params, securo=securo, commit=commit, timeout=timeout
             )
 
     try:

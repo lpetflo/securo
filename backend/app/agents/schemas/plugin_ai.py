@@ -25,6 +25,12 @@ class PluginCompleteRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=48000)
     max_output_tokens: Optional[int] = Field(default=None, ge=1, le=8192)
     temperature: Optional[float] = Field(default=None, ge=0, le=2)
+    timeout_seconds: Optional[int] = Field(
+        default=None,
+        ge=10,
+        le=600,
+        description="How long this one completion may take; left out, the instance setting decides.",
+    )
 
     model_config = ConfigDict(extra="forbid")
 

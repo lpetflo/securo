@@ -1,7 +1,9 @@
 """AI completions for plugins on the workspace's own agents (ADR 0097)."""
 from __future__ import annotations
 
+import asyncio
 import uuid
+from collections.abc import AsyncIterator
 from datetime import date
 
 import pytest
@@ -210,6 +212,72 @@ async def test_prompt_limits_and_provider_errors_are_safe(
     detail = failed.json()["detail"]
     assert detail["code"] == "auth"
     assert (await session.scalars(select(LlmUsage))).all() == []
+
+
+class _SlowProvider(_ScriptedProvider):
+    """One scripted turn, held back for `delay` seconds."""
+
+    def __init__(self, turns: list[list[ChatChunk]], *, delay: float):
+        super().__init__(turns)
+        self.delay = delay
+
+    async def chat_stream(  # type: ignore[override]
+        self, messages, *, model, tools=None, temperature=0.4, max_tokens=None
+    ) -> AsyncIterator[ChatChunk]:
+        await asyncio.sleep(self.delay)
+        async for chunk in super().chat_stream(messages, model=model, tools=tools, temperature=temperature, max_tokens=max_tokens):
+            yield chunk
+
+
+async def test_plugin_completion_timeout_can_be_requested_and_is_clamped(
+    session: AsyncSession, client: AsyncClient, test_user: User, test_workspace, monkeypatch
+):
+    ws = test_workspace.id
+    await _agent(session, ws, test_user.id, is_default=True)
+    raw = await _token(session, ws, test_user.id, ["ai:write"])
+    headers = {"Authorization": f"Bearer {raw}"}
+
+    for bad in ({"prompt": "x", "timeout_seconds": 5}, {"prompt": "x", "timeout_seconds": 5000}):
+        assert (await client.post("/api/plugin-ai/complete", headers=headers, json=bad)).status_code == 422
+
+    # A provider slower than the requested timeout ends the call, not the run.
+    monkeypatch.setattr("app.agents.runtime.executor._provider_for", lambda a: _SlowProvider([_reply("done")], delay=12))
+    timed_out = await client.post("/api/plugin-ai/complete", headers=headers, json={"prompt": "x", "timeout_seconds": 10})
+    assert timed_out.status_code == 504
+    assert timed_out.json()["detail"]["code"] == "timeout"
+
+    # The same provider finishes inside a longer requested timeout.
+    fast = await client.post("/api/plugin-ai/complete", headers=headers, json={"prompt": "x", "timeout_seconds": 60})
+    assert fast.status_code == 200 and fast.json()["text"] == "done"
+
+
+async def test_plugin_completion_timeout_follows_the_instance_setting(
+    session: AsyncSession, client: AsyncClient, test_user: User, test_workspace, monkeypatch
+):
+    from app.agents.services import plugin_ai_service
+    from app.core.config import get_settings
+
+    ws = test_workspace.id
+    await _agent(session, ws, test_user.id, is_default=True)
+    raw = await _token(session, ws, test_user.id, ["ai:write"])
+    headers = {"Authorization": f"Bearer {raw}"}
+    monkeypatch.setattr(
+        plugin_ai_service,
+        "get_settings",
+        lambda: get_settings().model_copy(update={"plugin_ai_timeout_seconds": 10}),
+    )
+
+    monkeypatch.setattr("app.agents.runtime.executor._provider_for", lambda a: _SlowProvider([_reply("done")], delay=12))
+    timed_out = await client.post("/api/plugin-ai/complete", headers=headers, json={"prompt": "x"})
+    assert timed_out.status_code == 504 and timed_out.json()["detail"]["code"] == "timeout"
+
+    monkeypatch.setattr(
+        plugin_ai_service,
+        "get_settings",
+        lambda: get_settings().model_copy(update={"plugin_ai_timeout_seconds": 60}),
+    )
+    fast = await client.post("/api/plugin-ai/complete", headers=headers, json={"prompt": "x"})
+    assert fast.status_code == 200 and fast.json()["text"] == "done"
 
 
 async def test_plugin_completions_count_toward_the_monthly_assistant_quota(

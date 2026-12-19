@@ -64,6 +64,7 @@ async def complete(
             prompt=body.prompt,
             max_output_tokens=body.max_output_tokens,
             temperature=body.temperature,
+            timeout_seconds=body.timeout_seconds,
         )
     except PluginAIError as exc:
         raise HTTPException(

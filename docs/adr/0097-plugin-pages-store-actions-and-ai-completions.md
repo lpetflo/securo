@@ -78,15 +78,19 @@ from the workspace's agent and nothing else from the agents module.
 - `contributes.actions` lists `{key, name?, description?, writes}`. An action
   needs a runtime. A page calls it at
   `POST /api/plugins/{owner}/{name}/actions/{key}`.
-- The backend (`app/plugins/actions.py`) mints a short-lived token (120 s),
-  limited to `plugin_id`, the member's role and the manifest's declared
-  scopes with write scopes removed for a viewer (possibly empty), runs the
-  plugin's `action(params, context)` in the runner with
-  `params = {name, args, role, can_write}` and
+- The backend (`app/plugins/actions.py`) mints a short-lived token (at least
+  120 s, always outliving its own call), limited to `plugin_id`, the member's
+  role and the manifest's declared scopes with write scopes removed for a
+  viewer (possibly empty), runs the plugin's `action(params, context)` in the
+  runner with `params = {name, args, role, can_write}` and
   `context.securo = {api_url, workspace_id, plugin_id, timezone, token}`, then
   revokes the token. `writes: true` actions require write access before the
   runner is called; read-only actions run for viewers with a read-only token.
   A plugin failure returns 502 (504 on timeout) with token values masked.
+- How long one action may run is `PLUGIN_ACTION_TIMEOUT_SECONDS` (60 s by
+  default, 30–600), which the runner caps with `PLUGINS_CALL_TIMEOUT` and
+  `PLUGINS_MAX_CALL_TIMEOUT`; an explicit longer call is allowed up to the
+  latter so a slow provider doesn't pin the plugin's slot forever.
 
 ### AI completions for plugins
 
@@ -96,12 +100,15 @@ from the workspace's agent and nothing else from the agents module.
 - `GET /api/plugin-ai/agents` lists the caller's own, non-archived,
   non-managed agents, or the managed assistant's row on a managed instance.
 - `POST /api/plugin-ai/complete` takes `{agent_id?, system?, prompt,
-  max_output_tokens?, temperature?}` and returns `{text, agent_id, agent_name,
-  usage, latency_ms}`; provider and model are never exposed. It resolves the
-  agent like chat (`_provider_and_model_for`), uses the agent's system prompt
-  followed by the plugin's, offers no tools, keeps no conversation, times out
-  after 45 s, records usage with `kind="plugin"` under the agent's owner, and
-  on a managed instance only runs the managed assistant and hides provider
+  max_output_tokens?, temperature?, timeout_seconds?}` and returns
+  `{text, agent_id, agent_name, usage, latency_ms}`; provider and model are
+  never exposed. It resolves the agent like chat (`_provider_and_model_for`),
+  uses the agent's system prompt followed by the plugin's, offers no tools,
+  keeps no conversation, times out after `PLUGIN_AI_TIMEOUT_SECONDS` (45 s by
+  default, 10–600) — a plugin may ask for a different bound within that range
+  per request, which is how a plugin offers its users a longer timeout for
+  slow providers — records usage with `kind="plugin"` under the agent's owner,
+  and on a managed instance only runs the managed assistant and hides provider
   errors. `check_assistant_message` and the monthly usage count include
   `kind="plugin"` rows, so plugin completions share the account's assistant
   allowance. A dedicated rate limit bucket (`plugin_ai`) uses the chat's

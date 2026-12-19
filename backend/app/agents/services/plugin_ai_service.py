@@ -20,11 +20,17 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.services import managed_assistant, usage_service
+from app.core.config import get_settings
 
 logger = logging.getLogger("app.agents.plugin_ai")
 
-#: How long one completion may take; the runner action calling it waits longer.
+#: How long one completion may take when the caller doesn't ask for a different
+#: one; the runner action calling it waits longer. The instance setting
+#: `PLUGIN_AI_TIMEOUT_SECONDS` replaces it, and a plugin may request another
+#: bound between the two constants below.
 COMPLETION_TIMEOUT_SECONDS = 45
+MIN_COMPLETION_TIMEOUT_SECONDS = 10
+MAX_COMPLETION_TIMEOUT_SECONDS = 600
 #: Usage kind in `agent_llm_usage` (column holds 20 characters).
 USAGE_KIND = "plugin"
 MAX_SYSTEM_CHARS = 8000
@@ -155,6 +161,7 @@ async def complete(
     prompt: str,
     max_output_tokens: Optional[int] = None,
     temperature: Optional[float] = None,
+    timeout_seconds: Optional[int] = None,
 ) -> Completion:
     """Run one completion; raises PluginAIError, or the quota 403 from `check_assistant_message`."""
     from app.agents.providers.base import ChatMessage, LLMError
@@ -203,14 +210,18 @@ async def complete(
     else:
         effective_temperature = float(agent.temperature if agent.temperature is not None else 0.4)
 
+    timeout = get_settings().plugin_ai_timeout_seconds
+    if timeout_seconds is not None:
+        timeout = max(MIN_COMPLETION_TIMEOUT_SECONDS, min(int(timeout_seconds), MAX_COMPLETION_TIMEOUT_SECONDS))
+
     started = time.monotonic()
     try:
         response = await asyncio.wait_for(
             provider.chat(messages, model=model, temperature=effective_temperature, max_tokens=max_output_tokens),
-            timeout=COMPLETION_TIMEOUT_SECONDS,
+            timeout=timeout,
         )
     except (asyncio.TimeoutError, TimeoutError) as exc:
-        logger.warning("plugin AI completion timed out after %ss", COMPLETION_TIMEOUT_SECONDS)
+        logger.warning("plugin AI completion timed out after %ss", timeout)
         message = MANAGED_MESSAGE if managed else "The AI provider took too long to answer."
         raise PluginAIError("timeout", message, 504) from exc
     except LLMError as exc:

@@ -49,6 +49,8 @@ class RunnerSettings:
         )
     )
     call_timeout: int = field(default_factory=lambda: _int("PLUGINS_CALL_TIMEOUT", 60))
+    #: An explicit longer call timeout from the backend is allowed up to here.
+    max_call_timeout: int = field(default_factory=lambda: _int("PLUGINS_MAX_CALL_TIMEOUT", 600))
     install_timeout: int = field(default_factory=lambda: _int("PLUGINS_INSTALL_TIMEOUT", 600))
     memory_mb: int = field(default_factory=lambda: _int("PLUGINS_MEMORY_MB", 512))
     max_calls: int = field(default_factory=lambda: _int("PLUGINS_MAX_CALLS", 4))

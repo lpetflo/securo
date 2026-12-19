@@ -399,6 +399,26 @@ async def test_call_times_out_and_is_killed(installed):
     assert raised.value.kind == "Timeout"
 
 
+async def test_a_longer_explicit_timeout_runs_past_the_default(tmp_path):
+    source = '''
+import time
+
+class Plugin:
+    def sleep(self, params, context):
+        time.sleep(3)
+
+plugin = Plugin()
+'''
+    archive = tarball({"sleep_plugin.py": source})
+    store = Store(settings(tmp_path, max_call_timeout=60))
+    await store.install(request(archive, entrypoint="sleep_plugin:plugin"), archive)
+    # 20s is past this runner's 10s default call timeout but within `max_call_timeout`.
+    assert await store.call("acme/echo", "sleep", {}, timeout=20) is None
+    with pytest.raises(PluginFailed) as raised:
+        await store.call("acme/echo", "sleep", {}, timeout=1)
+    assert raised.value.kind == "Timeout"
+
+
 async def test_call_environment_has_no_core_secrets_and_no_site_packages(installed, monkeypatch):
     monkeypatch.setenv("SECRET_KEY", "core-secret")
     result = await installed.call("acme/echo", "environment", {})

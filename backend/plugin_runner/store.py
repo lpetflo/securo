@@ -365,7 +365,10 @@ class Store:
         timeout: int | None = None,
     ) -> Any:
         plugin = self.get(plugin_id, commit)
-        timeout = min(timeout or self.settings.call_timeout, self.settings.call_timeout)
+        # A caller may ask for a longer call than the default, but never past
+        # `max_call_timeout`: an unbounded request would pin the plugin's slot.
+        timeout = timeout if timeout is not None else self.settings.call_timeout
+        timeout = min(timeout, self.settings.max_call_timeout)
         securo = securo or {}
         request = json.dumps(
             {"method": method, "params": params, "secrets": secrets or {}, "config": config or {}, "securo": securo}

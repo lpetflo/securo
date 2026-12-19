@@ -446,6 +446,12 @@ class Settings(BaseSettings):
     # How a plugin's code reaches this API, over the internal network. Only
     # plugins that declared `api_scopes` get a token to use it.
     plugins_api_url: str = "http://backend:8000/api"
+    # How long one plugin action call and one plugin AI completion may run. Both
+    # are bounded so a stalled provider can't pin a runner slot forever; an
+    # operator raises them when their agent's provider is slow. A plugin may ask
+    # for a completion up to `plugin_ai_timeout_seconds` in its request.
+    plugin_action_timeout_seconds: int = Field(default=60, ge=30, le=600)
+    plugin_ai_timeout_seconds: int = Field(default=45, ge=10, le=600)
 
     # Document reading limits (ADR 0037). The feature itself, its provider and
     # model are set by an admin in Admin Settings, not here.
