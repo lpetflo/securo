@@ -154,6 +154,32 @@ describe('PluginPageFrame', () => {
     expect(frame.style.height).toBe('480px')
   })
 
+  it('forwards the API detail of a failed action instead of the bare status code', async () => {
+    renderWithProviders(<PluginPageFrame pluginId="acme/demo" bundle={BUNDLE} title="Test page" />)
+    const frame = screen.getByTitle('Test page') as HTMLIFrameElement
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage')
+    api.plugins.runAction.mockRejectedValue({
+      isAxiosError: true,
+      message: 'Request failed with status code 504',
+      response: { status: 504, data: { detail: 'The plugin action failed: timed out after 600s' } },
+    })
+    send(frame, { source: 'securo-plugin', type: 'hello', sdkMajor: 1 })
+    send(frame, {
+      source: 'securo-plugin', type: 'request', id: 'r1', method: 'action.call', params: { name: 'ping', args: {} },
+    })
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'response',
+          id: 'r1',
+          ok: false,
+          error: { message: 'The plugin action failed: timed out after 600s' },
+        }),
+        '*',
+      ),
+    )
+  })
+
   it('refuses a page built for another bridge major', async () => {
     renderWithProviders(<PluginPageFrame pluginId="acme/demo" bundle={BUNDLE} title="Test page" />)
     const frame = screen.getByTitle('Test page') as HTMLIFrameElement

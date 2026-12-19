@@ -30,12 +30,17 @@ import { apiRelativePath, bridgeApiPath, pluginCanRead } from '@/lib/plugin-scop
 import type { PluginPageBundle } from '@/types'
 
 function errorText(error: unknown): string {
-  if (error instanceof Error) return error.message
+  // An API error's JSON `detail` names the real problem ("The plugin action
+  // failed: …"); axios's own message only says "Request failed with status
+  // code 504", which tells the person nothing they can act on.
   try {
-    return extractApiError(error, 'Request failed')
+    const detail = extractApiError(error, '')
+    if (detail) return detail
   } catch {
-    return 'Request failed'
+    // fall through to the plain message
   }
+  if (error instanceof Error) return error.message
+  return 'Request failed'
 }
 
 export function usePluginBridge(pluginId: string, bundle: PluginPageBundle) {

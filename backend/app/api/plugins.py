@@ -6,6 +6,7 @@ and for a plugin with code, the owner or a manager. Connections need write
 access.
 Access tokens can't reach these routes.
 """
+import logging
 import re
 import uuid
 
@@ -51,6 +52,8 @@ def _plugins_enabled() -> None:
     if not feature_flag("PLUGINS_ENABLED"):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plugins are not enabled")
 
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/plugins", tags=["plugins"], dependencies=[Depends(_plugins_enabled)])
 
@@ -602,6 +605,7 @@ async def call_plugin_action(
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f"Plugin action unavailable: {exc}")
     except ActionFailed as exc:
         code = status.HTTP_504_GATEWAY_TIMEOUT if exc.kind == "Timeout" else status.HTTP_502_BAD_GATEWAY
+        logger.warning("plugin action %s/%s/%s failed (%s): %s", owner, name, action_key, exc.kind, exc.message)
         raise HTTPException(status_code=code, detail=f"The plugin action failed: {exc.message}")
     return PluginActionResult(result=result)
 
