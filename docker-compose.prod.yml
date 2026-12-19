@@ -87,6 +87,11 @@ x-backend-env: &backend-env
   # with `--profile plugins`. Blank PLUGINS_RUNNER_URL: no plugin with code.
   PLUGINS_RUNNER_URL: ${PLUGINS_RUNNER_URL:-}
   PLUGINS_RUNNER_TOKEN: ${PLUGINS_RUNNER_TOKEN:-}
+  # How long one plugin action call and one plugin AI completion may run. The
+  # runner caps an explicit longer call with PLUGINS_CALL_TIMEOUT and
+  # PLUGINS_MAX_CALL_TIMEOUT below; nginx waits as long as the action timeout.
+  PLUGIN_ACTION_TIMEOUT_SECONDS: ${PLUGIN_ACTION_TIMEOUT_SECONDS:-60}
+  PLUGIN_AI_TIMEOUT_SECONDS: ${PLUGIN_AI_TIMEOUT_SECONDS:-45}
   # The backend is reached through the bundled nginx frontend below, so rate
   # limiting needs to trust exactly one reverse-proxy hop to key by real
   # client IP instead of nginx's own container address. With
