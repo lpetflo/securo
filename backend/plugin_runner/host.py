@@ -19,17 +19,22 @@ other processes on the machine could read. Standard library only.
 """
 from __future__ import annotations
 
-import asyncio
 import importlib
-import inspect
 import json
 import os
-import re
 import sys
 from types import MappingProxyType
 
-METHOD = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 MESSAGE_LIMIT = 2000
+
+
+def _method_name(value: object) -> bool:
+    """The same check as ^[a-z][a-z0-9_]{0,63}$, without importing `re` on every call."""
+    if not isinstance(value, str) or not 1 <= len(value) <= 64:
+        return False
+    if not ("a" <= value[0] <= "z"):
+        return False
+    return all("a" <= ch <= "z" or "0" <= ch <= "9" or ch == "_" for ch in value[1:])
 
 
 class Context:
@@ -60,15 +65,21 @@ def _load(root: str, entrypoint: str):
 
 def _run(root: str, entrypoint: str, request: dict):
     method = request.get("method")
-    if not isinstance(method, str) or not METHOD.match(method):
+    if not isinstance(method, str) or not _method_name(method):
         raise LookupError(f"not a plugin method: {method!r}")
     plugin = _load(root, entrypoint)
     handler = getattr(plugin, method, None)
     if not callable(handler):
         raise LookupError(f"the plugin has no method {method!r}")
     result = handler(request.get("params") or {}, Context(request.get("secrets") or {}, request.get("config") or {}, request.get("securo") or {}))
-    if inspect.isawaitable(result):
-        result = asyncio.run(_await(result))
+    # Async handlers are rare in sync actions; importing asyncio (and inspect)
+    # eagerly costs every call ~100 ms before the plugin even loads.
+    if hasattr(result, "__await__"):
+        import asyncio
+        import inspect
+
+        if inspect.isawaitable(result):
+            result = asyncio.run(_await(result))
     return result
 
 

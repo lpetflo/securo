@@ -28,14 +28,18 @@ TOKEN = "runner-token-for-tests-0123456789abcdef"
 COMMIT = "a" * 40
 
 PLUGIN_SOURCE = '''
-import asyncio, os, sys, time
+import os, sys, time
 
 class Plugin:
     def echo(self, params, context):
         print("noise on stdout")
         return {"params": params, "secret": context.secrets.get("api_token"), "config": dict(context.config)}
 
+    def loaded(self, params, context):
+        return {"asyncio": "asyncio" in sys.modules, "inspect": "inspect" in sys.modules}
+
     async def later(self, params, context):
+        import asyncio
         await asyncio.sleep(0)
         return "async ok"
 
@@ -370,6 +374,11 @@ async def test_runner_folders_are_closed_to_plugins(installed, tmp_path):
     assert stat.S_IMODE((tmp_path / "data" / "registry.json").stat().st_mode) == 0o600
     source = base / "commits" / COMMIT / "echo_plugin.py"
     assert stat.S_IMODE(source.stat().st_mode) == 0o644
+
+
+async def test_a_sync_call_does_not_load_asyncio_or_inspect(installed):
+    assert await installed.call("acme/echo", "loaded", {}) == {"asyncio": False, "inspect": False}
+    assert await installed.call("acme/echo", "later", {}) == "async ok"
 
 
 async def test_call_passes_params_secrets_and_config(installed):
