@@ -4983,6 +4983,7 @@
       "routineEvery": "a cada {{interval}}",
       "routineLastRun": "rodou {{when}}",
       "routineNeverRan": "ainda não rodou",
+      "routineNextRun": "próxima vez {{when}}",
       "runRoutine": "Rodar agora",
       "runRoutineAria": "Rodar {{name}} agora",
       "routineRan": "{{name}} rodou",

@@ -4964,6 +4964,7 @@
       "routineEvery": "{{interval}}ごと",
       "routineLastRun": "{{when}}に実行",
       "routineNeverRan": "まだ実行されていません",
+      "routineNextRun": "次回 {{when}}",
       "runRoutine": "今すぐ実行",
       "runRoutineAria": "{{name}}を今すぐ実行",
       "routineRan": "{{name}}を実行しました",

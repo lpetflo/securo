@@ -93,10 +93,11 @@ if notification_channels.external():
 if feature_flag("PLUGINS_ENABLED"):
     # Only scheduled when plugins are on, so an instance without them runs
     # nothing extra. Each connection keeps its own interval (at least 15
-    # minutes, from the plugin's manifest); this only checks which are due.
+    # minutes, from the plugin's manifest), or a routine asks for an earlier
+    # next run (ADR 0098); this only checks which are due.
     celery_app.conf.beat_schedule["sync-plugin-connections"] = {
         "task": "app.tasks.plugin_tasks.sync_plugin_connections",
-        "schedule": 60 * 5,
+        "schedule": 60,
     }
 
 if feature_flag("AGENTS_ENABLED"):

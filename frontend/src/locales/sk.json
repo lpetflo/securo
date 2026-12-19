@@ -5156,6 +5156,7 @@
       "routineEvery": "každých {{interval}}",
       "routineLastRun": "spustené {{when}}",
       "routineNeverRan": "zatiaľ nespustené",
+      "routineNextRun": "nabudúce {{when}}",
       "runRoutine": "Spustiť teraz",
       "runRoutineAria": "Spustiť {{name}} teraz",
       "routineRan": "{{name}} prebehla",

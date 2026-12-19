@@ -105,3 +105,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0093](0093-reserved-balances-as-assets.md) | A connection can count its reserved balances as assets |
 | [0096](0096-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |
 | [0097](0097-plugin-pages-store-actions-and-ai-completions.md) | Plugin pages run sandboxed, with a workspace store, actions and AI completions on the workspace's agent |
+| [0098](0098-plugin-routines-can-ask-for-an-earlier-next-run.md) | Plugin routines can ask for an earlier next run |

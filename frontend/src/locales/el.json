@@ -4964,6 +4964,7 @@
       "routineEvery": "κάθε {{interval}}",
       "routineLastRun": "εκτελέστηκε {{when}}",
       "routineNeverRan": "δεν έχει εκτελεστεί ακόμη",
+      "routineNextRun": "επόμενη φορά {{when}}",
       "runRoutine": "Εκτέλεση τώρα",
       "runRoutineAria": "Εκτέλεση {{name}} τώρα",
       "routineRan": "Το {{name}} εκτελέστηκε",

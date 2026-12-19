@@ -77,6 +77,10 @@ def redirect_uri() -> str:
     return f"{get_settings().frontend_url.rstrip('/')}/plugins/oauth/callback"
 
 
+#: How far ahead a routine's `next_run_at` may point (ADR 0098).
+MAX_NEXT_RUN_AHEAD = timedelta(days=366)
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -85,6 +89,24 @@ def _aware(moment: datetime | None) -> datetime | None:
     if moment is not None and moment.tzinfo is None:
         return moment.replace(tzinfo=timezone.utc)
     return moment
+
+
+def _routine_next_run_at(value: Any, now: datetime) -> datetime | None:
+    """A routine's `next_run_at` as UTC, bounded to [now, now + 366 days]; invalid reads as absent."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        logger.warning("Plugin routine returned an invalid next_run_at: %r", value[:100])
+        return None
+    if parsed.tzinfo is None:
+        logger.warning("Plugin routine returned a naive next_run_at: %r", value[:100])
+        return None
+    parsed = parsed.astimezone(timezone.utc)
+    if parsed < now:
+        parsed = now
+    return min(parsed, now + MAX_NEXT_RUN_AHEAD)
 
 
 async def _installed(session: AsyncSession, workspace_id: uuid.UUID, plugin_id: str) -> tuple[WorkspacePlugin, Manifest]:
@@ -866,10 +888,24 @@ def _due(last_run: datetime | None, minutes: int, failures: int | None, now: dat
 
 
 def routine_due(routine: PluginConnectionRoutine, connection: PluginConnection, now: datetime | None = None) -> bool:
-    """Whether the schedule should run this routine now (backing off after its own failures)."""
+    """Whether the schedule should run this routine now (backing off after its own failures).
+
+    A successful run may leave a `next_run_at` (ADR 0098) to wake the routine
+    earlier than `every_minutes`; it can never postpone the normal interval, and
+    after a failure the backoff from `every_minutes` governs instead.
+    """
     if connection.status == "needs_auth":
         return False
-    return _due(routine.last_run_at, routine.every_minutes, routine.failures, now)
+    moment = _aware(now) or _now()
+    if routine.failures:
+        return _due(routine.last_run_at, routine.every_minutes, routine.failures, moment)
+    last = _aware(routine.last_run_at)
+    if last is None:
+        return True
+    if moment - last >= timedelta(minutes=routine.every_minutes):
+        return True
+    hinted = _aware(routine.next_run_at)
+    return hinted is not None and moment >= hinted
 
 
 async def integration_of(session: AsyncSession, connection: PluginConnection) -> Integration | None:
@@ -947,10 +983,11 @@ async def run_routine(
     already made isn't due anymore. "busy" when the lock is taken; the schedule
     tries again on its next round.
 
-    The plugin's `routine` method gets the routine's key and its own state, and
-    returns `{"state": ..., "secrets": ...}` as `sync` does (both optional).
-    Signing in again (NeedsAuth) stops the whole connection; any other failure
-    is the routine's own and backs it off.
+    The plugin's `routine` method gets the routine's key and its own state, its
+    `scheduled` flag and Securo's `now`, and returns `{"state", "secrets",
+    "next_run_at"}` (all optional). `next_run_at` asks to be woken earlier than
+    `every_minutes` (ADR 0098); failures clear it and back off as before.
+    Signing in again (NeedsAuth) stops the whole connection.
     """
     lock = f"plugin-sync:{connection.id}"
     if not await _acquire(lock):
@@ -966,6 +1003,8 @@ async def run_routine(
             "routine": routine.routine,
             "state": dict(routine.state or {}),
             "last_run_at": routine.last_run_at.isoformat() if routine.last_run_at else None,
+            "scheduled": scheduled,
+            "now": _now().isoformat(),
         }
         try:
             record, manifest = await _installed(session, connection.workspace_id, connection.plugin_id)
@@ -983,6 +1022,8 @@ async def run_routine(
         except (runner.RunnerUnavailable, runner.RunnerRefused, PluginConnectionError) as exc:
             _routine_failed(routine, str(exc))
         else:
+            completed = _now()
+            next_run_at = None
             if isinstance(result, dict):
                 new_secrets = result.get("secrets")
                 if isinstance(new_secrets, dict):
@@ -991,7 +1032,9 @@ async def run_routine(
                         connection.secrets = vault.seal({**secrets, **own})
                 if isinstance(result.get("state"), dict):
                     routine.state = result["state"]
-            routine.last_run_at = _now()
+                next_run_at = _routine_next_run_at(result.get("next_run_at"), completed)
+            routine.next_run_at = next_run_at
+            routine.last_run_at = completed
             routine.last_error = None
             routine.failures = 0
             # A connection with no sync of its own is working once a routine ran.
@@ -1014,6 +1057,7 @@ def _routine_failed(routine: PluginConnectionRoutine, message: str) -> None:
     routine.failures = (routine.failures or 0) + 1
     # Counts as an attempt, so the schedule backs off instead of retrying at once.
     routine.last_run_at = _now()
+    routine.next_run_at = None
 
 
 async def delete(session: AsyncSession, connection: PluginConnection, *, keep_records: bool = True) -> None:

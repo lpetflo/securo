@@ -4983,6 +4983,7 @@
       "routineEvery": "toutes les {{interval}}",
       "routineLastRun": "exécutée {{when}}",
       "routineNeverRan": "pas encore exécutée",
+      "routineNextRun": "prochaine fois {{when}}",
       "runRoutine": "Exécuter",
       "runRoutineAria": "Exécuter {{name}} maintenant",
       "routineRan": "{{name}} a été exécutée",

@@ -186,6 +186,9 @@ export function PluginConnections({ plugin }: { plugin: InstalledPlugin }) {
                               {routine.last_run_at
                                 ? t('plugins.connections.routineLastRun', { when: relativeDate(routine.last_run_at, lang) })
                                 : t('plugins.connections.routineNeverRan')}
+                              {routine.next_run_at
+                                ? ' · ' + t('plugins.connections.routineNextRun', { when: relativeDate(routine.next_run_at, lang) })
+                                : ''}
                             </span>
                             {canWrite && connection.status !== 'needs_auth' && (
                               <Button

@@ -4,7 +4,8 @@ from __future__ import annotations
 import base64
 import copy
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
+import types
 from typing import Any
 
 import pytest
@@ -695,3 +696,176 @@ class _Same:
 
 async def _noop() -> None:
     return None
+
+
+# --- A routine's next_run_at hint (ADR 0098) ---------------------------------------
+
+HINT_SOURCE = """
+class Plugin:
+    def sync(self, params, context):
+        return {"state": {"synced": True}}
+
+    def routine(self, params, context):
+        routine = params["routine"]
+        if routine == "broken":
+            raise RuntimeError("the remote end said no")
+        if routine == "expired":
+            raise type("NeedsAuth", (Exception,), {})("sign in again")
+        state = dict(params.get("state") or {})
+        runs = state.get("runs", 0) + 1
+        hint = state.get("next_run_at_value")
+        result = {"state": {
+            "runs": runs,
+            "scheduled": params.get("scheduled"),
+            "now": params.get("now"),
+            "last_run_at": params.get("last_run_at"),
+            "next_run_at_value": hint,
+        }}
+        if hint is not None:
+            result["next_run_at"] = hint
+        return result
+
+plugin = Plugin()
+"""
+
+
+def _hint_manifest():
+    manifest = _manifest()
+    manifest["contributes"]["integrations"][0]["routines"].append(
+        {"key": "hint", "name": "Hint", "every_minutes": 15}
+    )
+    return manifest
+
+
+@pytest.fixture
+def hinted(catalog, plugin_runner):
+    catalog.manifests[V1] = _hint_manifest()
+    catalog.archives[V1] = _tarball(HINT_SOURCE)
+    return catalog
+
+
+def test_a_routine_hint_can_wake_earlier_but_never_postpone_or_bypass_backoff():
+    now = datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)
+    connection: Any = types.SimpleNamespace(status="active")
+    routine: Any = types.SimpleNamespace(last_run_at=None, every_minutes=15, failures=0, next_run_at=None)
+
+    assert connections.routine_due(routine, connection, now)
+
+    routine.last_run_at = now
+    assert not connections.routine_due(routine, connection, now + timedelta(minutes=14, seconds=59))
+    assert connections.routine_due(routine, connection, now + timedelta(minutes=15))
+
+    # An earlier hint pulls the next run forward.
+    routine.next_run_at = now + timedelta(minutes=3)
+    assert not connections.routine_due(routine, connection, now + timedelta(minutes=2, seconds=59))
+    assert connections.routine_due(routine, connection, now + timedelta(minutes=3))
+    assert connections.routine_due(routine, connection, now + timedelta(minutes=5))
+
+    # A later hint never postpones past every_minutes.
+    routine.next_run_at = now + timedelta(hours=5)
+    assert not connections.routine_due(routine, connection, now + timedelta(minutes=14))
+    assert connections.routine_due(routine, connection, now + timedelta(minutes=15))
+
+    # After a failure the backoff from every_minutes governs; the hint is ignored.
+    routine.next_run_at = now + timedelta(seconds=1)
+    routine.failures = 1
+    assert not connections.routine_due(routine, connection, now + timedelta(minutes=15))
+    assert connections.routine_due(routine, connection, now + timedelta(minutes=30))
+
+    routine.next_run_at = None
+    routine.failures = 0
+    connection.status = "needs_auth"
+    assert not connections.routine_due(routine, connection, now + timedelta(days=1))
+
+
+@pytest.mark.asyncio
+async def test_a_routine_hint_is_parsed_stored_clamped_and_cleared(
+    client: AsyncClient, auth_headers: dict, session, ids, hinted
+):
+    await _install(session, ids)
+    connection = await _connect(session, ids)
+    hint = await _routine(session, connection, "hint")
+
+    def aware(value):
+        return connections._aware(value)
+
+    # A near future hint is stored as UTC and exposed by the API.
+    target = (datetime.now(timezone.utc) + timedelta(minutes=4)).replace(microsecond=0)
+    hint.state = {"next_run_at_value": target.isoformat()}
+    assert await connections.run_routine(session, connection, hint) == "ran"
+    assert aware(hint.next_run_at) == target
+    listed = (await client.get("/api/plugins/connections", headers=auth_headers)).json()
+    row = next(r for r in listed[0]["routines"] if r["key"] == "hint")
+    assert row["next_run_at"] is not None and "state" not in row
+
+    # A Z suffix is accepted.
+    hint.state = {"next_run_at_value": "2027-03-01T10:30:00Z"}
+    assert await connections.run_routine(session, connection, hint) == "ran"
+    assert aware(hint.next_run_at) == datetime(2027, 3, 1, 10, 30, tzinfo=timezone.utc)
+
+    # A past hint clamps to the completion time, so the next beat picks it up.
+    hint.state = {"next_run_at_value": (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()}
+    assert await connections.run_routine(session, connection, hint) == "ran"
+    assert aware(hint.next_run_at) == aware(hint.last_run_at)
+
+    # A hint further ahead than the limit clamps to 366 days.
+    hint.state = {"next_run_at_value": "2035-01-01T00:00:00Z"}
+    assert await connections.run_routine(session, connection, hint) == "ran"
+    assert aware(hint.next_run_at) == aware(hint.last_run_at) + connections.MAX_NEXT_RUN_AHEAD
+
+    # Naive, malformed or non-text hints are ignored, not treated as a failure.
+    for bad in ["2030-01-01T00:00:00", "tomorrow", "", 12345, True]:
+        hint.state = {"next_run_at_value": bad}
+        assert await connections.run_routine(session, connection, hint) == "ran"
+        assert hint.next_run_at is None
+        assert hint.last_error is None and hint.failures == 0
+
+    # A missing hint clears an earlier one.
+    hint.state = {"next_run_at_value": (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat()}
+    await connections.run_routine(session, connection, hint)
+    assert hint.next_run_at is not None
+    hint.state = {"runs": 3}
+    await connections.run_routine(session, connection, hint)
+    assert hint.next_run_at is None
+
+    # A failed run clears the hint too.
+    broken = await _routine(session, connection, "broken")
+    broken.next_run_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+    broken.state = {"next_run_at_value": "2027-01-01T00:00:00Z"}
+    assert await connections.run_routine(session, connection, broken) == "ran"
+    assert broken.next_run_at is None
+    assert broken.failures == 1 and "remote end said no" in (broken.last_error or "")
+
+
+@pytest.mark.asyncio
+async def test_routine_calls_get_the_scheduled_flag_and_now_and_forced_runs_skip_due_checks(
+    session, ids, hinted
+):
+    await _install(session, ids)
+    connection = await _connect(session, ids)
+    hint = await _routine(session, connection, "hint")
+
+    # Forced (the first-round run, "Run now"): scheduled=False, with Securo's time.
+    before = datetime.now(timezone.utc) - timedelta(seconds=2)
+    assert await connections.run_routine(session, connection, hint) == "ran"
+    assert hint.state["scheduled"] is False
+    passed_now = datetime.fromisoformat(hint.state["now"])
+    assert before <= passed_now <= datetime.now(timezone.utc) + timedelta(seconds=2)
+    assert hint.next_run_at is None
+
+    # A scheduled run right after is not due; forced still runs.
+    assert await connections.run_routine(session, connection, hint, scheduled=True) == "not_due"
+    assert await connections.run_routine(session, connection, hint) == "ran"
+
+    # A hint in the past wakes a scheduled run before every_minutes has passed.
+    hint.next_run_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+    assert await connections.run_routine(session, connection, hint, scheduled=True) == "ran"
+    assert hint.state["scheduled"] is True
+
+    # The scheduled flag is also true for the background task's due pass.
+    hint.last_run_at = datetime.now(timezone.utc) - timedelta(minutes=16)
+    hint.next_run_at = None
+    await session.commit()
+    assert await plugin_tasks.run_due_routines(session) >= 1
+    await session.refresh(hint)
+    assert hint.state["scheduled"] is True

@@ -317,6 +317,7 @@ class PluginConnectionRoutineRead(BaseModel):
     key: str = Field(validation_alias="routine")
     every_minutes: int
     last_run_at: datetime | None
+    next_run_at: datetime | None = None
     last_error: str | None
     failures: int
 

@@ -5006,6 +5006,7 @@
       "routineEvery": "כל {{interval}}",
       "routineLastRun": "רצה {{when}}",
       "routineNeverRan": "עוד לא רצה",
+      "routineNextRun": "בפעם הבאה {{when}}",
       "runRoutine": "הפעלה עכשיו",
       "runRoutineAria": "הפעלת {{name}} עכשיו",
       "routineRan": "{{name}} רצה",

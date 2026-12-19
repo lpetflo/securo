@@ -4966,6 +4966,7 @@
       "routineEvery": "elke {{interval}}",
       "routineLastRun": "liep {{when}}",
       "routineNeverRan": "nog niet gelopen",
+      "routineNextRun": "volgende keer {{when}}",
       "runRoutine": "Nu uitvoeren",
       "runRoutineAria": "{{name}} nu uitvoeren",
       "routineRan": "{{name}} is uitgevoerd",

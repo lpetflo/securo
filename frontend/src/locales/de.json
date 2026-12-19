@@ -4965,6 +4965,7 @@
       "routineEvery": "alle {{interval}}",
       "routineLastRun": "lief {{when}}",
       "routineNeverRan": "noch nicht gelaufen",
+      "routineNextRun": "nächstes Mal {{when}}",
       "runRoutine": "Jetzt ausführen",
       "runRoutineAria": "{{name}} jetzt ausführen",
       "routineRan": "{{name}} wurde ausgeführt",

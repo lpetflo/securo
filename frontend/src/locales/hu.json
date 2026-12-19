@@ -4964,6 +4964,7 @@
       "routineEvery": "{{interval}}enként",
       "routineLastRun": "lefutott {{when}}",
       "routineNeverRan": "még nem futott",
+      "routineNextRun": "következő: {{when}}",
       "runRoutine": "Futtatás most",
       "runRoutineAria": "{{name}} futtatása most",
       "routineRan": "{{name}} lefutott",

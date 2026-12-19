@@ -4964,6 +4964,7 @@
       "routineEvery": "हर {{interval}}",
       "routineLastRun": "{{when}} चला",
       "routineNeverRan": "अभी तक नहीं चला",
+      "routineNextRun": "अगली बार {{when}}",
       "runRoutine": "अभी चलाएँ",
       "runRoutineAria": "{{name}} अभी चलाएँ",
       "routineRan": "{{name}} चल गया",

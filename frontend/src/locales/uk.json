@@ -5041,6 +5041,7 @@
       "routineEvery": "кожні {{interval}}",
       "routineLastRun": "запускалося {{when}}",
       "routineNeverRan": "ще не запускалося",
+      "routineNextRun": "наступного разу {{when}}",
       "runRoutine": "Запустити",
       "runRoutineAria": "Запустити {{name}} зараз",
       "routineRan": "{{name}} виконано",

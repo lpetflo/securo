@@ -263,7 +263,8 @@ class Routine(_Model):
     with `params["routine"]` naming this one, on each connection made with
     the integration. Each routine keeps its own `state` and backs off on its
     own failures; `timeout_seconds` asks for a longer (or shorter) run than
-    the runner's default.
+    the runner's default. A routine may return `next_run_at` to be woken
+    earlier than `every_minutes` (ADR 0098).
     """
 
     key: str = Field(pattern=KEY_PATTERN)

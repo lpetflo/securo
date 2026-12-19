@@ -4964,6 +4964,7 @@
       "routineEvery": "每 {{interval}}",
       "routineLastRun": "上次运行于 {{when}}",
       "routineNeverRan": "尚未运行",
+      "routineNextRun": "下次 {{when}}",
       "runRoutine": "立即运行",
       "runRoutineAria": "立即运行 {{name}}",
       "routineRan": "已运行 {{name}}",

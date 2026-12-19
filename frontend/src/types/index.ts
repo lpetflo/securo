@@ -1042,6 +1042,7 @@ export interface PluginConnectionRoutine {
   key: string
   every_minutes: number
   last_run_at: string | null
+  next_run_at?: string | null
   last_error: string | null
   failures: number
 }

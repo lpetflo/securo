@@ -6,6 +6,7 @@
 - Extends: [0015](0015-plugins.md)
 - Exception to: [0019](0019-s3-storage.md)
 - Extended by [0038](0038-plugin-connection-recovers-with-new-values.md): a connection is fixed in place with new values, and a routine-only one runs its routines at once to prove them.
+- Extended by [0098](0098-plugin-routines-can-ask-for-an-earlier-next-run.md): a routine may ask for an earlier next run than its fixed interval, and plugin routines are checked every minute.
 
 ## Context
 
