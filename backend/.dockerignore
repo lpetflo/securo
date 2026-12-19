@@ -9,3 +9,6 @@ htmlcov/
 .env
 *.egg-info/
 secrets/
+data/
+celerybeat-schedule
+.test_durations
