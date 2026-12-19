@@ -32,6 +32,9 @@ class AccessToken(Base):
     token_prefix: Mapped[str] = mapped_column(String(16))
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     scopes: Mapped[list] = mapped_column(JSON, default=list)
+    # Set for a plugin's tokens (a connection's, or an action's short-lived
+    # one): which plugin's store and pages the token belongs to (ADR 0097).
+    plugin_id: Mapped[Optional[str]] = mapped_column(String(120), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )

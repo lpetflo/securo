@@ -175,7 +175,8 @@
     "documentation": "Documentación",
     "mySubscription": "Mi suscripción",
     "collapseSidebar": "Contraer barra lateral",
-    "expandSidebar": "Expandir barra lateral"
+    "expandSidebar": "Expandir barra lateral",
+    "groupPlugins": "Plugins"
   },
   "invoices": {
     "title": "Invoices",
@@ -4834,7 +4835,9 @@
       "agent_tools": "Herramientas del agente",
       "integrations": "Integraciones",
       "themes": "Temas",
-      "mcp_servers": "Servidores MCP"
+      "mcp_servers": "Servidores MCP",
+      "pages": "Pages",
+      "actions": "Actions"
     },
     "detail": {
       "overview": "Resumen",
@@ -4858,7 +4861,10 @@
       "codeNote": "Instalar muestra a qué puede acceder y qué puede cambiar antes de que se ejecute nada.",
       "workspaces": "Espacios de trabajo",
       "anyWorkspace": "Personal y negocios",
-      "newerNeedsSecuro": "La versión {{version}} necesita Securo {{securo}} o posterior."
+      "newerNeedsSecuro": "La versión {{version}} necesita Securo {{securo}} o posterior.",
+      "openPage": "Open page",
+      "actionWrites": "Changes data",
+      "actionReads": "Read-only"
     },
     "installedFailed": "No se pudieron cargar los plugins instalados.",
     "planRecordOnly": {
@@ -4923,7 +4929,11 @@
       "removeMcp": "Nada de él se ejecuta en tu servidor: los agentes solo dejan de llamar a sus servidores.",
       "mcpServersRemoved": "Servidores MCP que se van",
       "mcpServersRemovedHint": "Los valores rellenados se borran con ellos.",
-      "introMcpGone": "La nueva versión ya no trae estos servidores MCP:"
+      "introMcpGone": "La nueva versión ya no trae estos servidores MCP:",
+      "pages": "Screens",
+      "pagesHint": "Pages run in a sandboxed frame: they can't read your token, reach the network or change your data on their own.",
+      "actions": "Actions",
+      "actionsHint": "Actions run the plugin's code on the server with the permissions listed below. Calls that change data need write access to this workspace."
     },
     "connections": {
       "title": "Conexiones",
@@ -4994,7 +5004,16 @@
       "serviceError": "El servicio informó un error: {{message}}"
     },
     "onlyForBusiness": "Solo espacios de trabajo de negocios",
-    "onlyForPersonal": "Solo espacios de trabajo personales"
+    "onlyForPersonal": "Solo espacios de trabajo personales",
+    "removeKeepRecords": "Keep the plugin's saved data ({{count}} records)",
+    "removeKeepRecordsHint": "Leave this unchecked to delete the plugin's saved data along with it.",
+    "pageBridge": {
+      "unsupported": "This page needs a newer version of Securo's plugin bridge.",
+      "notFound": "This page isn't available. The plugin may not be installed in this workspace, or the page was removed.",
+      "unavailable": "This page can't be loaded right now: the plugin runner is unavailable.",
+      "loadFailed": "This page couldn't be loaded.",
+      "backToPlugin": "Back to the plugin"
+    }
   },
   "library": {
     "title": "Biblioteca",

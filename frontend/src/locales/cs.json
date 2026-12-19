@@ -175,7 +175,8 @@
     "documentation": "Dokumentace",
     "mySubscription": "Moje předplatné",
     "collapseSidebar": "Sbalit boční panel",
-    "expandSidebar": "Rozbalit boční panel"
+    "expandSidebar": "Rozbalit boční panel",
+    "groupPlugins": "Plugins"
   },
   "invoices": {
     "title": "Faktury",
@@ -5023,7 +5024,9 @@
       "agent_tools": "Nástroje agenta",
       "integrations": "Integrace",
       "themes": "Motivy",
-      "mcp_servers": "Servery MCP"
+      "mcp_servers": "Servery MCP",
+      "pages": "Pages",
+      "actions": "Actions"
     },
     "detail": {
       "overview": "Přehled",
@@ -5047,7 +5050,10 @@
       "codeNote": "Instalace ukáže, k čemu se může připojit a co může měnit, ještě než se cokoli spustí.",
       "workspaces": "Pracovní prostory",
       "anyWorkspace": "Osobní i firemní",
-      "newerNeedsSecuro": "Verze {{version}} vyžaduje Securo {{securo}} nebo novější."
+      "newerNeedsSecuro": "Verze {{version}} vyžaduje Securo {{securo}} nebo novější.",
+      "openPage": "Open page",
+      "actionWrites": "Changes data",
+      "actionReads": "Read-only"
     },
     "installedFailed": "Nainstalované pluginy se nepodařilo načíst.",
     "planRecordOnly": {
@@ -5112,7 +5118,11 @@
       "removeMcp": "Nic z něj neběží na vašem serveru: agenti jen přestanou volat jeho servery.",
       "mcpServersRemoved": "Servery MCP, které zmizí",
       "mcpServersRemovedHint": "Vyplněné hodnoty se smažou s nimi.",
-      "introMcpGone": "Nová verze už tyto servery MCP nepřináší:"
+      "introMcpGone": "Nová verze už tyto servery MCP nepřináší:",
+      "pages": "Screens",
+      "pagesHint": "Pages run in a sandboxed frame: they can't read your token, reach the network or change your data on their own.",
+      "actions": "Actions",
+      "actionsHint": "Actions run the plugin's code on the server with the permissions listed below. Calls that change data need write access to this workspace."
     },
     "connections": {
       "title": "Připojení",
@@ -5183,7 +5193,16 @@
       "serviceError": "Služba nahlásila chybu: {{message}}"
     },
     "onlyForBusiness": "Pouze firemní pracovní prostory",
-    "onlyForPersonal": "Pouze osobní pracovní prostory"
+    "onlyForPersonal": "Pouze osobní pracovní prostory",
+    "removeKeepRecords": "Keep the plugin's saved data ({{count}} records)",
+    "removeKeepRecordsHint": "Leave this unchecked to delete the plugin's saved data along with it.",
+    "pageBridge": {
+      "unsupported": "This page needs a newer version of Securo's plugin bridge.",
+      "notFound": "This page isn't available. The plugin may not be installed in this workspace, or the page was removed.",
+      "unavailable": "This page can't be loaded right now: the plugin runner is unavailable.",
+      "loadFailed": "This page couldn't be loaded.",
+      "backToPlugin": "Back to the plugin"
+    }
   },
   "library": {
     "title": "Knihovna",

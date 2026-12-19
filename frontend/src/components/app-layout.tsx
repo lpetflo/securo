@@ -49,7 +49,10 @@ import { QuotaExcessBanner } from '@/components/quota-excess-banner'
 import { UpdateAvailableDialog } from '@/components/update-available-dialog'
 import { WorkspaceSwitcher } from '@/components/workspace-switcher'
 import { AccountSecurityItems } from '@/components/account-security-items'
-import { navItems, visibleNavItems, type NavItem } from '@/lib/nav-items'
+import { navItems, visibleNavItems, withPluginPages, type PluginNavEntry, type ShellNavItem } from '@/lib/nav-items'
+import { localized } from '@/lib/localized-text'
+import { usePluginPages } from '@/hooks/use-plugin-reports'
+import { PluginPageIcon } from '@/components/plugin-page-icon'
 import {
   Menu,
   ChevronLeft,
@@ -126,7 +129,7 @@ function PageLoading() {
 }
 
 export function AppLayout() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { user, logout, updateUser } = useAuth()
   const { activeAccountIds } = useCollectionFilter()
   const userCurrency = user?.preferences?.currency_display ?? 'USD'
@@ -210,10 +213,19 @@ export function AppLayout() {
   // a configuration surface (KB upload, providers, default selection),
   // not a daily destination. Moved to the user menu (Change password,
   // 2FA, Backups, AI agents).
-  const finalNavItems: NavItem[] = useMemo(
-    () => visibleNavItems(navItems, hasModule),
-    [hasModule],
-  )
+  // Installed plugin pages that asked for a sidebar spot follow the links of
+  // the section they named (ADR 0097); with plugins off the list is empty.
+  const { entries: pluginPageEntries } = usePluginPages()
+  const finalNavItems: ShellNavItem[] = useMemo(() => {
+    const pluginLinks: PluginNavEntry[] = (pluginPageEntries ?? []).map((page) => ({
+      pluginId: page.pluginId,
+      pageKey: page.pageKey,
+      label: localized(page.title, i18n.language),
+      icon: page.icon,
+      section: page.section,
+    }))
+    return withPluginPages(visibleNavItems(navItems, hasModule), pluginLinks)
+  }, [hasModule, pluginPageEntries, i18n.language])
   const isMac =
     typeof navigator !== 'undefined' &&
     /Mac|iPhone|iPad|iPod/.test(navigator.platform)
@@ -590,6 +602,38 @@ export function AppLayout() {
                       {t(item.labelKey)}
                     </span>
                   </div>
+                )
+              }
+
+              if (item.type === 'plugin-link') {
+                const isActive = location.pathname.startsWith(item.path)
+                return (
+                  <Link
+                    key={item.key}
+                    to={item.path}
+                    onClick={() => setSidebarOpen(false)}
+                    title={item.label}
+                    aria-label={item.label}
+                    data-tour={`nav-${item.key}`}
+                    className={cn(
+                      'flex items-center gap-3 text-[13px] font-medium transition-all rounded-lg px-3 py-2',
+                      isActive
+                        ? 'bg-primary/[0.08] text-primary border-s-[3px] border-primary ps-[9px]'
+                        : 'text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-foreground',
+                      desktopSidebarCollapsed && 'lg:h-10 lg:w-10 lg:justify-center lg:border-s-0 lg:px-0 lg:ps-0',
+                    )}
+                  >
+                    <PluginPageIcon
+                      name={item.icon}
+                      size={17}
+                      className={cn(
+                        'shrink-0',
+                        isActive ? 'text-primary' : 'text-sidebar-muted',
+                        desktopSidebarCollapsed && 'lg:h-5 lg:w-5',
+                      )}
+                    />
+                    <span className={cn(desktopSidebarCollapsed && 'lg:hidden')}>{item.label}</span>
+                  </Link>
                 )
               }
 

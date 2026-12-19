@@ -10,19 +10,25 @@ import re
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_async_session
 from app.core.feature_flags import feature_flag
 from app.core.workspace_context import WorkspaceContext, current_workspace, current_writable_workspace
-from app.plugins import connections, index, logos, runner, service
+from app.models.workspace_plugin import WorkspacePlugin
+from app.plugins import actions, connections, index, logos, pages, runner, service, store as plugin_store
+from app.plugins.actions import ActionFailed, ActionInvalid, ActionNotFound, ActionUnavailable
 from app.plugins.index import PluginIndexError
 from app.plugins.manifest import parse_manifest
+from app.plugins.pages import PageNotFound, PageUnavailable
 from app.services import connection_service, quota_service
 from app.services.access_token_service import AccessTokenError
 from app.plugins.sync import SyncPlanChanged
 from app.schemas.plugin import (
     InstalledPluginRead,
+    PluginActionResult,
+    PluginActionRequest,
     PluginApplyRequest,
     PluginAuthorizeRead,
     PluginConnectionCreate,
@@ -34,7 +40,10 @@ from app.schemas.plugin import (
     PluginCatalogRead,
     PluginDetailRead,
     PluginItemRead,
+    PluginPageBundleRead,
     PluginPlanRead,
+    PluginRecordRead,
+    PluginRecordWrite,
 )
 
 
@@ -153,6 +162,8 @@ def _installed_read(record) -> InstalledPluginRead:
         ]
         if manifest
         else [],
+        pages=[p.model_dump() for p in manifest.contributes.pages] if manifest else [],
+        actions=[a.model_dump() for a in manifest.contributes.actions] if manifest else [],
     )
 
 
@@ -419,6 +430,182 @@ async def get_catalog(
     return [_catalog_read(item) for item in items]
 
 
+# Pages, actions and the plugin's own store (ADR 0097) ---------------------
+
+
+async def _installed_record(session: AsyncSession, workspace_id: uuid.UUID, plugin_id: str) -> WorkspacePlugin:
+    record = await session.scalar(
+        select(WorkspacePlugin).where(
+            WorkspacePlugin.workspace_id == workspace_id, WorkspacePlugin.plugin_id == plugin_id
+        )
+    )
+    if record is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Plugin is not installed in this workspace"
+        )
+    return record
+
+
+def _store_error(exc: plugin_store.StoreError) -> HTTPException:
+    if isinstance(exc, (plugin_store.VersionConflict, plugin_store.RecordLimitReached)):
+        return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+    return HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc))
+
+
+@router.get("/{owner}/{name}/records/{collection}", response_model=list[PluginRecordRead])
+async def list_plugin_records(
+    owner: str,
+    name: str,
+    collection: str,
+    prefix: str | None = Query(default=None, max_length=200),
+    limit: int = Query(default=plugin_store.DEFAULT_LIST_LIMIT, ge=1, le=plugin_store.MAX_LIST_LIMIT),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Records a plugin keeps in this workspace, listed by key (its page's view)."""
+    plugin_id = f"{owner}/{name}"
+    await _installed_record(session, ctx.workspace.id, plugin_id)
+    try:
+        rows = await plugin_store.list_records(
+            session, ctx.workspace.id, plugin_id, collection, prefix=prefix, limit=limit
+        )
+    except plugin_store.StoreError as exc:
+        raise _store_error(exc)
+    return [PluginRecordRead.model_validate(row) for row in rows]
+
+
+@router.get("/{owner}/{name}/records/{collection}/{key}", response_model=PluginRecordRead)
+async def get_plugin_record(
+    owner: str,
+    name: str,
+    collection: str,
+    key: str,
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    plugin_id = f"{owner}/{name}"
+    await _installed_record(session, ctx.workspace.id, plugin_id)
+    try:
+        row = await plugin_store.get_record(session, ctx.workspace.id, plugin_id, collection, key)
+    except plugin_store.StoreError as exc:
+        raise _store_error(exc)
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+    return PluginRecordRead.model_validate(row)
+
+
+@router.put("/{owner}/{name}/records/{collection}/{key}", response_model=PluginRecordRead)
+async def put_plugin_record(
+    owner: str,
+    name: str,
+    collection: str,
+    key: str,
+    body: PluginRecordWrite,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Create or replace a record from the plugin's page; `expected_version` guards overwrites."""
+    plugin_id = f"{owner}/{name}"
+    await _installed_record(session, ctx.workspace.id, plugin_id)
+    try:
+        row = await plugin_store.put_record(
+            session, ctx.workspace.id, plugin_id, collection, key, body.data,
+            expected_version=body.expected_version,
+        )
+    except plugin_store.StoreError as exc:
+        raise _store_error(exc)
+    read = PluginRecordRead.model_validate(row)
+    await session.commit()
+    return read
+
+
+@router.delete("/{owner}/{name}/records/{collection}/{key}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_plugin_record(
+    owner: str,
+    name: str,
+    collection: str,
+    key: str,
+    expected_version: int | None = Query(default=None, ge=0),
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    plugin_id = f"{owner}/{name}"
+    await _installed_record(session, ctx.workspace.id, plugin_id)
+    try:
+        deleted = await plugin_store.delete_record(
+            session, ctx.workspace.id, plugin_id, collection, key, expected_version=expected_version
+        )
+    except plugin_store.StoreError as exc:
+        raise _store_error(exc)
+    if not deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+    await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/{owner}/{name}/pages/{page_key}/bundle", response_model=PluginPageBundleRead)
+async def get_page_bundle(
+    owner: str,
+    name: str,
+    page_key: str,
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """A page's JS/CSS from the installed commit, ready for the sandboxed frame."""
+    try:
+        bundle = await pages.page_bundle(session, ctx.workspace.id, f"{owner}/{name}", page_key)
+    except PageNotFound as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    except PageUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
+    return PluginPageBundleRead(**bundle)
+
+
+@router.post("/{owner}/{name}/actions/{action_key}", response_model=PluginActionResult)
+async def call_plugin_action(
+    owner: str,
+    name: str,
+    action_key: str,
+    body: PluginActionRequest,
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Call one of the plugin's actions for its page.
+
+    A read-only action runs for viewers too, with a read-only token; an action
+    marked `writes` needs write access to the workspace before it starts.
+    """
+    plugin_id = f"{owner}/{name}"
+    try:
+        _, _, action = await actions.installed_action(session, ctx.workspace.id, plugin_id, action_key)
+    except ActionNotFound as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    if action.writes:
+        ctx.require_write()
+    try:
+        result = await actions.run_action(
+            session,
+            workspace_id=ctx.workspace.id,
+            user_id=ctx.user_id,
+            plugin_id=plugin_id,
+            action_key=action_key,
+            args=body.args,
+            role=ctx.role,
+            can_write=ctx.can_write,
+            lang=_lang(ctx),
+        )
+    except ActionNotFound as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    except ActionInvalid as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc))
+    except ActionUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f"Plugin action unavailable: {exc}")
+    except ActionFailed as exc:
+        code = status.HTTP_504_GATEWAY_TIMEOUT if exc.kind == "Timeout" else status.HTTP_502_BAD_GATEWAY
+        raise HTTPException(status_code=code, detail=f"The plugin action failed: {exc.message}")
+    return PluginActionResult(result=result)
+
+
 @router.get("/{owner}/{name}", response_model=PluginDetailRead)
 async def get_details(
     owner: str,
@@ -457,6 +644,7 @@ async def apply_plan(
         service.apply(
             session, ctx.workspace.id, ctx.user_id, f"{owner}/{name}", body.action,
             commit=body.commit, token=body.token, lang=_lang(ctx), is_owner=ctx.is_owner,
+            keep_records=body.keep_records,
         )
     )
     return _plan_read(plan)

@@ -51,6 +51,7 @@ const AdminSettingsPage = lazy(() => import('@/pages/admin/settings'))
 const AgentsListPage = lazy(() => import('@/pages/agents-list'))
 const PluginsPage = lazy(() => import('@/pages/plugins'))
 const PluginDetailPage = lazy(() => import('@/pages/plugin-detail'))
+const PluginPage = lazy(() => import('@/pages/plugin-page'))
 const AgentDetailPage = lazy(() => import('@/pages/agent-detail'))
 const AgentConnectionsPage = lazy(() => import('@/pages/agent-connections'))
 const InvoicesPage = lazy(() => import('@/pages/invoices'))
@@ -165,6 +166,8 @@ function App() {
                   <Route path="/plugins" element={<PluginsRoute><PluginsPage /></PluginsRoute>} />
                   <Route path="/plugins/oauth/callback" element={<PluginsRoute><PluginOAuthCallbackPage /></PluginsRoute>} />
                   <Route path="/plugins/:owner/:name" element={<PluginsRoute><PluginDetailPage /></PluginsRoute>} />
+                  {/* A plugin's own page, mounted from its installed bundle in a sandboxed frame (ADR 0097). */}
+                  <Route path="/p/:owner/:name/:page" element={<PluginsRoute><PluginPage /></PluginsRoute>} />
                   <Route path="/admin" element={<AdminRoute><AdminSettingsPage /></AdminRoute>} />
                   <Route path="/agents" element={<AgentsRoute><AgentsListPage /></AgentsRoute>} />
                   <Route path="/agents/connections" element={<AgentsRoute><AgentConnectionsPage /></AgentsRoute>} />

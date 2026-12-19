@@ -4,6 +4,7 @@
     GET    /plugins                        what is installed
     PUT    /plugins/{owner}/{name}         install or update (multipart: metadata + archive)
     POST   /plugins/{owner}/{name}/call    run one method
+    GET    /plugins/{owner}/{name}/file    read a file shipped in an installed commit
     DELETE /plugins/{owner}/{name}         remove
 
 Every route but /health needs `Authorization: Bearer $PLUGINS_RUNNER_TOKEN`.
@@ -14,17 +15,18 @@ Run with `uvicorn --factory plugin_runner.main:create_app --host 0.0.0.0 --port 
 """
 from __future__ import annotations
 
+import asyncio
 import hmac
 import json
 import logging
 from typing import Annotated, Any
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field, ValidationError
 
 from plugin_runner import sandbox
 from plugin_runner.config import RunnerSettings, secret_problem
-from plugin_runner.store import InstallRequest, NotInstalled, PluginFailed, Store, StoreError
+from plugin_runner.store import FileMissing, InstallRequest, NotInstalled, PluginFailed, Store, StoreError
 
 logger = logging.getLogger("plugin_runner")
 
@@ -113,6 +115,21 @@ def create_app(settings: RunnerSettings | None = None) -> FastAPI:
         except PluginFailed as exc:
             return {"ok": False, "error": {"type": exc.kind, "message": exc.message}}
         return {"ok": True, "result": result}
+
+    @app.get("/plugins/{owner}/{name}/file", dependencies=guarded)
+    async def read_file(
+        owner: str,
+        name: str,
+        path: Annotated[str, Query(min_length=1, max_length=300)],
+        commit: Annotated[str | None, Query(pattern=r"^[0-9a-f]{40}$")] = None,
+    ) -> Response:
+        try:
+            data = await asyncio.to_thread(store.read_file, f"{owner}/{name}", commit, path)
+        except (NotInstalled, FileMissing) as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except StoreError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return Response(content=data, media_type="application/octet-stream")
 
     @app.delete("/plugins/{owner}/{name}", dependencies=guarded, status_code=204)
     async def remove(

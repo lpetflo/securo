@@ -29,6 +29,80 @@ export type NavItem =
   | { type: 'link'; key: string; path: string; icon: React.ElementType; module: ModuleId }
   | { type: 'separator'; labelKey: string }
 
+/** A plugin page shown in the sidebar (ADR 0097): label already localized. */
+export interface PluginNavLink {
+  type: 'plugin-link'
+  key: string
+  path: string
+  label: string
+  icon: string
+}
+
+/** What the shell renders: static links and separators, plus plugin pages. */
+export type ShellNavItem = NavItem | PluginNavLink
+
+export type PluginNavSection = 'accounts' | 'analysis' | 'setup' | 'plugins'
+
+/** One installed plugin page with a sidebar spot. */
+export interface PluginNavEntry {
+  pluginId: string
+  pageKey: string
+  label: string
+  icon: string
+  section: PluginNavSection
+}
+
+const PLUGIN_SECTION_OF: Record<string, PluginNavSection> = {
+  'nav.groupAccounts': 'accounts',
+  'nav.groupAnalysis': 'analysis',
+  'nav.groupSetup': 'setup',
+}
+
+/**
+ * Place plugin pages after the links of the sidebar section they name, and
+ * ones for the `plugins` section under a section of their own at the end.
+ * Pure, so the ordering stays checkable without the whole layout.
+ */
+export function withPluginPages(items: NavItem[], pages: PluginNavEntry[]): ShellNavItem[] {
+  const bySection = new Map<PluginNavSection, PluginNavEntry[]>()
+  for (const page of pages) {
+    const list = bySection.get(page.section) ?? []
+    list.push(page)
+    bySection.set(page.section, list)
+  }
+  const linksOf = (section: PluginNavSection | null): PluginNavLink[] =>
+    (section ? bySection.get(section) ?? [] : []).map((page) => ({
+      type: 'plugin-link',
+      key: `plugin:${page.pluginId}:${page.pageKey}`,
+      path: `/p/${page.pluginId}/${page.pageKey}`,
+      label: page.label,
+      icon: page.icon,
+    }))
+
+  const out: ShellNavItem[] = []
+  let section: PluginNavSection | null = null
+  for (const item of items) {
+    if (item.type === 'separator') {
+      out.push(...linksOf(section))
+      out.push(item)
+      section = PLUGIN_SECTION_OF[item.labelKey] ?? null
+    } else {
+      out.push(item)
+    }
+  }
+  out.push(...linksOf(section))
+
+  const pluginPages = linksOf('plugins')
+  if (pluginPages.length > 0) {
+    // The end of the static list may be a separator that visibleNavItems would
+    // never leave dangling; put the plugin section before it so it keeps a link.
+    const trailing = out.length > 0 && out[out.length - 1].type === 'separator' ? out.pop()! : null
+    out.push({ type: 'separator', labelKey: 'nav.groupPlugins' }, ...pluginPages)
+    if (trailing) out.push(trailing)
+  }
+  return out
+}
+
 export const navItems: NavItem[] = [
   // The dashboard ("Painel") is now reachable by clicking the Securo
   // logo + name in the sidebar header — no dedicated menu item to keep

@@ -4,8 +4,10 @@ import { useQuery } from '@tanstack/react-query'
 import { useFeatureFlags } from '@/hooks/use-feature-flags'
 import { plugins as pluginsApi } from '@/lib/api'
 import {
+  pluginPageNavEntries,
   pluginReportEntries,
   pluginWidgetEntries,
+  type PluginNavPageEntry,
   type PluginReportEntry,
   type PluginWidgetEntry,
 } from '@/lib/library'
@@ -18,7 +20,7 @@ import type { InstalledPlugin } from '@/types'
  * failed), so a saved item is never dropped for it; `settled` turns true once
  * there's nothing more to wait for. `toEntries` must be a stable function.
  */
-function usePluginEntries<T>(toEntries: (plugins: InstalledPlugin[]) => T[]): { entries: T[] | null; settled: boolean } {
+export function usePluginEntries<T>(toEntries: (plugins: InstalledPlugin[]) => T[]): { entries: T[] | null; settled: boolean } {
   const { pluginsEnabled, isLoading: flagsLoading, isError: flagsFailed, isKnown: flagsKnown } = useFeatureFlags()
   const { data, isError } = useQuery({
     queryKey: ['plugins', 'installed'],
@@ -49,4 +51,9 @@ export function usePluginReports(): { entries: PluginReportEntry[] | null; settl
 /** The dashboard widgets the workspace's installed plugins add to the library (ADR 0034). */
 export function usePluginWidgets(): { entries: PluginWidgetEntry[] | null; settled: boolean } {
   return usePluginEntries(pluginWidgetEntries)
+}
+
+/** The pages the workspace's installed plugins put in the sidebar (ADR 0097). */
+export function usePluginPages(): { entries: PluginNavPageEntry[] | null; settled: boolean } {
+  return usePluginEntries(pluginPageNavEntries)
 }

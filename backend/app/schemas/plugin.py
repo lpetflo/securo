@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 
 class PluginFieldRead(BaseModel):
@@ -77,6 +77,31 @@ class PluginWidgetDefinitionRead(PluginReportDefinitionRead):
     period: Literal["month", "year_to_date", "last_12_months"] = "month"
 
 
+class PluginPageNavRead(BaseModel):
+    section: Literal["accounts", "analysis", "setup", "plugins"] = "plugins"
+    icon: str = "puzzle"
+
+
+class PluginPageRead(BaseModel):
+    """A page a plugin brings: a JS bundle in its code archive, mounted sandboxed (ADR 0097)."""
+
+    key: str
+    title: dict[str, str]
+    description: dict[str, str] | None = None
+    entry: str
+    style: str | None = None
+    nav: PluginPageNavRead | None = None
+
+
+class PluginActionRead(BaseModel):
+    """A plugin method its page may call (ADR 0097)."""
+
+    key: str
+    name: dict[str, str] | None = None
+    description: dict[str, str] | None = None
+    writes: bool = False
+
+
 class InstalledPluginRead(BaseModel):
     """A catalog plugin installed in this workspace, as recorded here: no catalog needed."""
 
@@ -94,6 +119,8 @@ class InstalledPluginRead(BaseModel):
     themes: list[PluginThemeRead] = Field(default=[], description="Themes it adds to the library.")
     reports: list[PluginReportDefinitionRead] = Field(default=[], description="Reports it adds to the library.")
     widgets: list[PluginWidgetDefinitionRead] = Field(default=[], description="Dashboard widgets it adds to the library.")
+    pages: list[PluginPageRead] = Field(default=[], description="Pages it adds to the sidebar and its own screens.")
+    actions: list[PluginActionRead] = Field(default=[], description="Methods its pages may call.")
 
 
 class PluginCatalogRead(BaseModel):
@@ -179,6 +206,8 @@ class PluginContentsRead(BaseModel):
     themes: list[PluginThemeRead] = []
     reports: list[PluginReportDefinitionRead] = []
     widgets: list[PluginWidgetDefinitionRead] = []
+    pages: list[PluginPageRead] = []
+    actions: list[PluginActionRead] = []
 
 
 class PluginDetailRead(BaseModel):
@@ -256,6 +285,9 @@ class PluginCodeConsentRead(BaseModel):
     removed_mcp_servers: list[dict[str, Any]] | None = Field(
         default=None, description="On an update: MCP servers the new version no longer brings."
     )
+    actions: list[PluginActionRead] = Field(default=[], description="Methods its pages may call (ADR 0097).")
+    pages: list[PluginPageRead] = Field(default=[], description="Screens it adds, run sandboxed (ADR 0097).")
+    records: int = Field(default=0, description="Records the plugin keeps in this workspace's store.")
 
 
 class PluginConnectionRead(BaseModel):
@@ -320,6 +352,58 @@ class PluginApplyRequest(BaseModel):
     action: Literal["install", "update", "remove"]
     commit: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
     token: str = Field(min_length=64, max_length=64)
+    keep_records: bool = Field(
+        default=False, description="On removal: keep the plugin's saved records so a reinstall still finds them."
+    )
+
+
+class PluginRecordWrite(BaseModel):
+    data: JsonValue
+    expected_version: int | None = Field(default=None, ge=0)
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class PluginRecordRead(BaseModel):
+    """One document in a plugin's workspace store (ADR 0097)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    collection: str
+    key: str
+    data: JsonValue
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class PluginActionRequest(BaseModel):
+    args: dict[str, Any] = Field(default={}, description="What the page passed to the action.")
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class PluginActionResult(BaseModel):
+    result: Any
+
+
+class PluginPageBundleRead(BaseModel):
+    """A plugin page's bundle, ready to mount in a sandboxed iframe (ADR 0097).
+
+    `js` and `css` are already escaped for inline embedding; `script_sha256`
+    and `style_sha256` are the base64 SHA-256 hashes its CSP allows.
+    """
+
+    key: str
+    title: dict[str, str]
+    description: dict[str, str] | None = None
+    js: str
+    css: str | None = None
+    script_sha256: str
+    style_sha256: str | None = None
+    sdk_major: int = 1
+    scopes: list[str] = []
+    actions: list[PluginActionRead] = []
 
 
 PluginPlanRead.model_rebuild()

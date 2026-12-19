@@ -52,10 +52,17 @@ def is_usable(token: AccessToken, now: Optional[datetime] = None) -> bool:
     return expires_at is None or expires_at > now
 
 
-def normalize_scopes(scopes: list[str], *, can_write: bool) -> list[str]:
-    """Validate requested scopes against the catalog and the member's role."""
+def normalize_scopes(scopes: list[str], *, can_write: bool, allow_empty: bool = False) -> list[str]:
+    """Validate requested scopes against the catalog and the member's role.
+
+    `allow_empty` is for a plugin action called by a viewer whose manifest
+    declares only write scopes: the short-lived token carries no scope, only
+    the plugin's own store access.
+    """
     cleaned = sorted({s.strip() for s in scopes if s and s.strip()})
     if not cleaned:
+        if allow_empty:
+            return []
         raise AccessTokenError("Choose at least one scope.")
     unknown = [s for s in cleaned if s not in ALL_SCOPES]
     if unknown:
@@ -75,6 +82,9 @@ async def create_token(
     scopes: list[str],
     expires_in_days: Optional[int],
     commit: bool = True,
+    plugin_id: Optional[str] = None,
+    expires_in_seconds: Optional[int] = None,
+    allow_empty_scopes: bool = False,
 ) -> tuple[AccessToken, str]:
     """Create a token and return it with its plaintext secret (shown once).
 
@@ -88,15 +98,20 @@ async def create_token(
         raise AccessTokenError("Give the token a name.")
     raw = TOKEN_PREFIX + secrets.token_urlsafe(32)
     now = _now()
+    if expires_in_seconds is not None:
+        expires_at = now + timedelta(seconds=expires_in_seconds)
+    else:
+        expires_at = now + timedelta(days=expires_in_days) if expires_in_days else None
     token = AccessToken(
         workspace_id=workspace_id,
         user_id=user_id,
         name=name,
         token_prefix=raw[: len(TOKEN_PREFIX) + 6],
         token_hash=hash_token(raw),
-        scopes=normalize_scopes(scopes, can_write=can_write),
+        scopes=normalize_scopes(scopes, can_write=can_write, allow_empty=allow_empty_scopes),
+        plugin_id=plugin_id,
         created_at=now,
-        expires_at=now + timedelta(days=expires_in_days) if expires_in_days else None,
+        expires_at=expires_at,
     )
     session.add(token)
     if commit:

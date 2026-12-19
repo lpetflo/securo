@@ -63,6 +63,14 @@ class NotInstalled(StoreError):
     pass
 
 
+class FileMissing(StoreError):
+    """The commit is installed but doesn't ship that file."""
+
+
+#: Largest file served out of an installed commit (a page bundle is far smaller).
+READ_FILE_LIMIT = 8 * 1024 * 1024
+
+
 class PluginFailed(Exception):
     """The plugin ran and reported an error (or crashed)."""
 
@@ -262,6 +270,34 @@ class Store:
             target = base if gone else base / "commits" / str(commit)
             await asyncio.to_thread(shutil.rmtree, target, True)
             logger.info("removed %s%s", plugin_id, "" if gone else f" at {commit}")
+
+    def read_file(
+        self, plugin_id: str, commit: str | None, relative: str, *, max_bytes: int = READ_FILE_LIMIT
+    ) -> bytes:
+        """Read a file shipped in an installed commit (a page's JS or CSS bundle).
+
+        Paths stay inside the commit, links are refused and the size is capped;
+        the backend serves the bytes, never a listing of the package.
+        """
+        plugin = self.get(plugin_id, commit)
+        if not relative or relative.startswith("/") or "\\" in relative:
+            raise StoreError("not a path inside the plugin")
+        root = self._base(plugin_id) / "commits" / plugin.commit
+        path = _inside(root, relative)
+        try:
+            info = os.lstat(path)
+        except FileNotFoundError as exc:
+            raise FileMissing(f"{relative} is not in the plugin") from exc
+        if not stat.S_ISREG(info.st_mode):
+            raise FileMissing(f"{relative} is not a file")
+        if info.st_size > max_bytes:
+            raise StoreError(f"{relative} is larger than the {max_bytes} bytes a served file may have")
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        with os.fdopen(fd, "rb") as handle:
+            data = handle.read(max_bytes + 1)
+        if len(data) > max_bytes:
+            raise StoreError(f"{relative} is larger than the {max_bytes} bytes a served file may have")
+        return data
 
     async def _uid(self, plugin_id: str) -> int:
         """The plugin's own user, kept for good: a reinstall gets the same one."""

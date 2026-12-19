@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, ChartColumnBig, ExternalLink, Globe, KeyRound, LayoutDashboard, Plug, RefreshCw, Server, ShieldCheck, Star, Trash2 } from 'lucide-react'
+import { AppWindow, ArrowLeft, ArrowRight, ChartColumnBig, ExternalLink, Globe, KeyRound, LayoutDashboard, Plug, RefreshCw, Server, ShieldCheck, Star, Trash2, Zap } from 'lucide-react'
 
 import { CategoryIcon } from '@/components/category-icon'
 import { PluginAvatar } from '@/components/plugin-avatar'
@@ -21,7 +21,7 @@ import { contributedKinds, onlyFor, pluginLocales, pluginTypes } from '@/lib/plu
 import { compactNumber, languageName, relativeDate, scopeLabel } from '@/lib/plugin-format'
 import { conditionSummary } from '@/lib/rule-summary'
 import { cn } from '@/lib/utils'
-import type { PluginAction, PluginCatalogEntry, PluginContents, PluginRef } from '@/types'
+import type { InstalledPlugin, PluginAction, PluginCatalogEntry, PluginContents, PluginRef } from '@/types'
 
 type Tab = 'overview' | 'inside' | 'connections'
 
@@ -144,7 +144,7 @@ export default function PluginDetailPage() {
       <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <aside className="lg:order-last">
           <div className="space-y-6 lg:sticky lg:top-6">
-            <Actions plugin={plugin} canWrite={canWrite} onAction={act} />
+            <Actions plugin={plugin} installed={installed} canWrite={canWrite} onAction={act} />
             {/* On a phone the facts follow the content, so the README isn't pushed off screen. */}
             <div className="hidden space-y-6 lg:block">{about}</div>
           </div>
@@ -181,7 +181,7 @@ export default function PluginDetailPage() {
               <p className="rounded-xl border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">{t('plugins.detail.noReadme')}</p>
             )
           ) : data.contents ? (
-            <Contents contents={data.contents} />
+            <Contents contents={data.contents} pluginId={plugin.id} installed={Boolean(installed)} />
           ) : (
             <div className="space-y-3 text-sm">
               <p className="text-muted-foreground">{t('plugins.detail.contentsUnavailable')}</p>
@@ -205,11 +205,29 @@ export default function PluginDetailPage() {
   )
 }
 
-function Actions({ plugin, canWrite, onAction }: { plugin: PluginCatalogEntry; canWrite: boolean; onAction: (action: PluginAction) => void }) {
-  const { t } = useTranslation()
+function Actions({
+  plugin,
+  installed,
+  canWrite,
+  onAction,
+}: {
+  plugin: PluginCatalogEntry
+  installed: InstalledPlugin | undefined
+  canWrite: boolean
+  onAction: (action: PluginAction) => void
+}) {
+  const { t, i18n } = useTranslation()
   const installable = canWrite && !plugin.revoked && plugin.compatible && plugin.supported && plugin.fits_workspace
   return (
     <div className="space-y-2">
+      {(installed?.pages ?? []).map((page) => (
+        <Button key={page.key} asChild variant="outline" className="w-full justify-start">
+          <Link to={`/p/${plugin.id}/${page.key}`}>
+            <AppWindow size={14} className="me-1.5" />
+            {localized(page.title, i18n.language)}
+          </Link>
+        </Button>
+      ))}
       {installable && plugin.update_available && (
         <Button className="w-full" onClick={() => onAction('update')}>{t('plugins.update')}</Button>
       )}
@@ -305,12 +323,51 @@ function ContentSection({ title, count, children }: { title: string; count: numb
   )
 }
 
-function Contents({ contents }: { contents: PluginContents }) {
+function Contents({ contents, pluginId, installed }: { contents: PluginContents; pluginId: string; installed: boolean }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   return (
     <div className="space-y-8">
       <p className="max-w-[65ch] text-sm text-muted-foreground">{t('plugins.detail.insideHint')}</p>
+      <ContentSection title={t('plugins.kindName.pages')} count={contents.pages?.length ?? 0}>
+        {(contents.pages ?? []).map((page) => (
+          <li key={page.key} className="flex items-center gap-3 px-4 py-2.5">
+            <AppWindow size={15} className="shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{localized(page.title, lang)}</span>
+              {page.description && (
+                <span className="block text-xs text-muted-foreground">{localized(page.description, lang)}</span>
+              )}
+            </span>
+            {installed && (
+              <Link
+                to={`/p/${pluginId}/${page.key}`}
+                className="shrink-0 text-xs font-medium text-primary hover:underline"
+              >
+                {t('plugins.detail.openPage')}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ContentSection>
+      <ContentSection title={t('plugins.kindName.actions')} count={contents.actions?.length ?? 0}>
+        {(contents.actions ?? []).map((action) => (
+          <li key={action.key} className="flex items-center gap-3 px-4 py-2.5">
+            <Zap size={15} className="shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">
+                {localized(action.name ?? { en: action.key }, lang)}
+              </span>
+              {action.description && (
+                <span className="block text-xs text-muted-foreground">{localized(action.description, lang)}</span>
+              )}
+            </span>
+            <span className="shrink-0 text-xs text-muted-foreground">
+              {action.writes ? t('plugins.detail.actionWrites') : t('plugins.detail.actionReads')}
+            </span>
+          </li>
+        ))}
+      </ContentSection>
       <ContentSection title={t('plugins.kindName.category_groups')} count={contents.category_groups.length}>
         {contents.category_groups.map((group) => (
           <li key={group.key} className="flex items-center gap-3 px-4 py-2.5">

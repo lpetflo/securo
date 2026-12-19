@@ -193,6 +193,13 @@ class RunnerClient:
             raise PluginCallFailed(str(error.get("type", "Error")), str(error.get("message", "")))
         return reply.get("result")
 
+    async def read_file(self, plugin_id: str, *, commit: str, path: str) -> bytes:
+        """A file shipped in an installed commit (a page bundle); RunnerRefused 404 when missing."""
+        response = await self._send(
+            "GET", f"{_path(plugin_id)}/file", params={"commit": commit, "path": path}
+        )
+        return response.content
+
     async def remove(self, plugin_id: str, commit: str | None = None) -> None:
         """One commit, or with none the plugin and its files altogether."""
         await self._send("DELETE", _path(plugin_id), params={"commit": commit} if commit else None)

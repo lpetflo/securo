@@ -175,7 +175,8 @@
     "documentation": "Documentation",
     "mySubscription": "Mon abonnement",
     "collapseSidebar": "Réduire la barre latérale",
-    "expandSidebar": "Développer la barre latérale"
+    "expandSidebar": "Développer la barre latérale",
+    "groupPlugins": "Plugins"
   },
   "invoices": {
     "title": "Invoices",
@@ -4834,7 +4835,9 @@
       "agent_tools": "Outils de l'agent",
       "integrations": "Intégrations",
       "themes": "Thèmes",
-      "mcp_servers": "Serveurs MCP"
+      "mcp_servers": "Serveurs MCP",
+      "pages": "Pages",
+      "actions": "Actions"
     },
     "detail": {
       "overview": "Aperçu",
@@ -4858,7 +4861,10 @@
       "codeNote": "L'installation montre ce à quoi il peut accéder et ce qu'il peut modifier avant toute exécution.",
       "workspaces": "Espaces de travail",
       "anyWorkspace": "Personnel et professionnel",
-      "newerNeedsSecuro": "La version {{version}} nécessite Securo {{securo}} ou une version plus récente."
+      "newerNeedsSecuro": "La version {{version}} nécessite Securo {{securo}} ou une version plus récente.",
+      "openPage": "Open page",
+      "actionWrites": "Changes data",
+      "actionReads": "Read-only"
     },
     "installedFailed": "Impossible de charger les plugins installés.",
     "planRecordOnly": {
@@ -4923,7 +4929,11 @@
       "removeMcp": "Rien ne tourne sur votre serveur : les agents cessent simplement d'appeler ses serveurs.",
       "mcpServersRemoved": "Serveurs MCP qui disparaissent",
       "mcpServersRemovedHint": "Les valeurs remplies sont supprimées avec eux.",
-      "introMcpGone": "La nouvelle version n'apporte plus ces serveurs MCP :"
+      "introMcpGone": "La nouvelle version n'apporte plus ces serveurs MCP :",
+      "pages": "Screens",
+      "pagesHint": "Pages run in a sandboxed frame: they can't read your token, reach the network or change your data on their own.",
+      "actions": "Actions",
+      "actionsHint": "Actions run the plugin's code on the server with the permissions listed below. Calls that change data need write access to this workspace."
     },
     "connections": {
       "title": "Connexions",
@@ -4994,7 +5004,16 @@
       "serviceError": "Le service a signalé une erreur : {{message}}"
     },
     "onlyForBusiness": "Espaces de travail professionnels uniquement",
-    "onlyForPersonal": "Espaces de travail personnels uniquement"
+    "onlyForPersonal": "Espaces de travail personnels uniquement",
+    "removeKeepRecords": "Keep the plugin's saved data ({{count}} records)",
+    "removeKeepRecordsHint": "Leave this unchecked to delete the plugin's saved data along with it.",
+    "pageBridge": {
+      "unsupported": "This page needs a newer version of Securo's plugin bridge.",
+      "notFound": "This page isn't available. The plugin may not be installed in this workspace, or the page was removed.",
+      "unavailable": "This page can't be loaded right now: the plugin runner is unavailable.",
+      "loadFailed": "This page couldn't be loaded.",
+      "backToPlugin": "Back to the plugin"
+    }
   },
   "library": {
     "title": "Bibliothèque",

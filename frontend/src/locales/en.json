@@ -175,7 +175,8 @@
     "documentation": "Documentation",
     "mySubscription": "My subscription",
     "collapseSidebar": "Collapse sidebar",
-    "expandSidebar": "Expand sidebar"
+    "expandSidebar": "Expand sidebar",
+    "groupPlugins": "Plugins"
   },
   "invoices": {
     "title": "Invoices",
@@ -4815,7 +4816,9 @@
       "agent_tools": "Agent tools",
       "integrations": "Integrations",
       "themes": "Themes",
-      "mcp_servers": "MCP servers"
+      "mcp_servers": "MCP servers",
+      "pages": "Pages",
+      "actions": "Actions"
     },
     "detail": {
       "overview": "Overview",
@@ -4839,7 +4842,10 @@
       "codeNote": "Installing shows what it may reach and change before anything runs.",
       "workspaces": "Workspaces",
       "anyWorkspace": "Personal and business",
-      "newerNeedsSecuro": "Version {{version}} needs Securo {{securo}} or newer."
+      "newerNeedsSecuro": "Version {{version}} needs Securo {{securo}} or newer.",
+      "openPage": "Open page",
+      "actionWrites": "Changes data",
+      "actionReads": "Read-only"
     },
     "installedFailed": "Couldn't load the installed plugins.",
     "planRecordOnly": {
@@ -4904,7 +4910,11 @@
       "removeMcp": "Nothing of it runs on your server: the agents just stop calling its servers.",
       "mcpServersRemoved": "MCP servers that go away",
       "mcpServersRemovedHint": "Their filled-in values are deleted with them.",
-      "introMcpGone": "The new version no longer brings these MCP servers:"
+      "introMcpGone": "The new version no longer brings these MCP servers:",
+      "pages": "Screens",
+      "pagesHint": "Pages run in a sandboxed frame: they can't read your token, reach the network or change your data on their own.",
+      "actions": "Actions",
+      "actionsHint": "Actions run the plugin's code on the server with the permissions listed below. Calls that change data need write access to this workspace."
     },
     "connections": {
       "title": "Connections",
@@ -4975,7 +4985,16 @@
       "serviceError": "The service reported an error: {{message}}"
     },
     "onlyForBusiness": "Business workspaces only",
-    "onlyForPersonal": "Personal workspaces only"
+    "onlyForPersonal": "Personal workspaces only",
+    "removeKeepRecords": "Keep the plugin's saved data ({{count}} records)",
+    "removeKeepRecordsHint": "Leave this unchecked to delete the plugin's saved data along with it.",
+    "pageBridge": {
+      "unsupported": "This page needs a newer version of Securo's plugin bridge.",
+      "notFound": "This page isn't available. The plugin may not be installed in this workspace, or the page was removed.",
+      "unavailable": "This page can't be loaded right now: the plugin runner is unavailable.",
+      "loadFailed": "This page couldn't be loaded.",
+      "backToPlugin": "Back to the plugin"
+    }
   },
   "library": {
     "title": "Library",

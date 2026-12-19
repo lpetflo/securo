@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Globe, KeyRound, Landmark, RefreshCw, Server, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
+import { AppWindow, Globe, KeyRound, Landmark, RefreshCw, Server, ShieldAlert, ShieldCheck, Trash2, Zap } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -38,6 +39,8 @@ export function PluginPlanDialog({ target, onClose }: { target: PluginTarget; on
   const queryClient = useQueryClient()
   const { canManage } = useWorkspace()
   const { user, updateUser } = useAuth()
+  // On removal, records a plugin kept in this workspace are deleted unless asked to keep them.
+  const [keepRecords, setKeepRecords] = useState(false)
 
   const { data: plan, error: planError, isFetching, isError, refetch } = useQuery({
     queryKey: ['plugins', 'plan', target.id, target.action],
@@ -48,7 +51,8 @@ export function PluginPlanDialog({ target, onClose }: { target: PluginTarget; on
   })
 
   const applyMutation = useMutation({
-    mutationFn: (confirmed: PluginPlan) => pluginsApi.apply(target.id, confirmed),
+    mutationFn: (confirmed: PluginPlan) =>
+      pluginsApi.apply(target.id, confirmed, { keepRecords: target.action === 'remove' && keepRecords }),
     onSuccess: (_result, confirmed) => {
       // Both group keys are in use across pages; refresh every view of what changed.
       for (const key of ['plugins', 'plugin-connections', 'categories', 'category-groups', 'categoryGroups', 'rules']) {
@@ -174,6 +178,23 @@ export function PluginPlanDialog({ target, onClose }: { target: PluginTarget; on
         )}
 
         {code && <CodeConsent code={code} action={target.action} />}
+
+        {target.action === 'remove' && code && (code.records ?? 0) > 0 && (
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border bg-muted/40 px-3 py-2.5 text-xs">
+            <input
+              type="checkbox"
+              checked={keepRecords}
+              onChange={(event) => setKeepRecords(event.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-primary"
+            />
+            <span>
+              <span className="block font-medium text-foreground">
+                {t('plugins.removeKeepRecords', { count: code.records ?? 0 })}
+              </span>
+              <span className="text-muted-foreground">{t('plugins.removeKeepRecordsHint')}</span>
+            </span>
+          </label>
+        )}
 
         {shown && !code && (
           <div className="flex items-start gap-2 rounded-lg border bg-muted/40 px-3 py-2.5 text-xs text-muted-foreground">
@@ -304,6 +325,48 @@ function CodeConsent({ code, action }: { code: PluginCodeConsent; action: Plugin
           <Landmark size={14} className="mt-0.5 shrink-0" />
           <span>{t('plugins.code.unlinks', { count: code.unlinks })}</span>
         </div>
+      )}
+
+      {(code.pages?.length ?? 0) > 0 && (
+        <section className="space-y-1.5" data-testid="plugin-pages">
+          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <AppWindow size={12} />
+            {t('plugins.code.pages')}
+          </h3>
+          <ul className="space-y-1.5">
+            {code.pages?.map((page) => (
+              <li key={page.key}>
+                <p className="text-xs font-medium">{localized(page.title, lang)}</p>
+                {page.description && (
+                  <p className="text-xs text-muted-foreground">{localized(page.description, lang)}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted-foreground">{t('plugins.code.pagesHint')}</p>
+        </section>
+      )}
+
+      {(code.actions?.length ?? 0) > 0 && (
+        <section className="space-y-1.5" data-testid="plugin-actions">
+          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <Zap size={12} />
+            {t('plugins.code.actions')}
+          </h3>
+          <ul className="space-y-1.5">
+            {code.actions?.map((action) => (
+              <li key={action.key} className="flex items-baseline justify-between gap-2">
+                <span className="text-xs font-medium">
+                  {localized(action.name ?? { en: action.key }, lang)}
+                </span>
+                <span className="shrink-0 text-[11px] text-muted-foreground">
+                  {action.writes ? t('plugins.detail.actionWrites') : t('plugins.detail.actionReads')}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted-foreground">{t('plugins.code.actionsHint')}</p>
+        </section>
       )}
 
       <section className="space-y-1.5">

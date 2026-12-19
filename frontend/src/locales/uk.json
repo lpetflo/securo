@@ -175,7 +175,8 @@
     "documentation": "Документація",
     "mySubscription": "Моя підписка",
     "collapseSidebar": "Згорнути бічну панель",
-    "expandSidebar": "Розгорнути бічну панель"
+    "expandSidebar": "Розгорнути бічну панель",
+    "groupPlugins": "Plugins"
   },
   "invoices": {
     "title": "Invoices",
@@ -4892,7 +4893,9 @@
       "agent_tools": "Інструменти агента",
       "integrations": "Інтеграції",
       "themes": "Теми",
-      "mcp_servers": "MCP-сервери"
+      "mcp_servers": "MCP-сервери",
+      "pages": "Pages",
+      "actions": "Actions"
     },
     "detail": {
       "overview": "Огляд",
@@ -4916,7 +4919,10 @@
       "codeNote": "Перед встановленням видно, до чого плагін може звертатися і що змінювати, ще до запуску.",
       "workspaces": "Робочі простори",
       "anyWorkspace": "Особисті та бізнес",
-      "newerNeedsSecuro": "Для версії {{version}} потрібен Securo {{securo}} або новіший."
+      "newerNeedsSecuro": "Для версії {{version}} потрібен Securo {{securo}} або новіший.",
+      "openPage": "Open page",
+      "actionWrites": "Changes data",
+      "actionReads": "Read-only"
     },
     "installedFailed": "Не вдалося завантажити встановлені плагіни.",
     "planRecordOnly": {
@@ -4981,7 +4987,11 @@
       "removeMcp": "На вашому сервері нічого не запускається: агенти просто перестануть викликати його сервери.",
       "mcpServersRemoved": "MCP-сервери, які зникнуть",
       "mcpServersRemovedHint": "Заповнені для них значення буде видалено.",
-      "introMcpGone": "Нова версія більше не приносить ці MCP-сервери:"
+      "introMcpGone": "Нова версія більше не приносить ці MCP-сервери:",
+      "pages": "Screens",
+      "pagesHint": "Pages run in a sandboxed frame: they can't read your token, reach the network or change your data on their own.",
+      "actions": "Actions",
+      "actionsHint": "Actions run the plugin's code on the server with the permissions listed below. Calls that change data need write access to this workspace."
     },
     "connections": {
       "title": "Підключення",
@@ -5052,7 +5062,16 @@
       "serviceError": "Сервіс повідомив про помилку: {{message}}"
     },
     "onlyForBusiness": "Лише для бізнес-просторів",
-    "onlyForPersonal": "Лише для особистих просторів"
+    "onlyForPersonal": "Лише для особистих просторів",
+    "removeKeepRecords": "Keep the plugin's saved data ({{count}} records)",
+    "removeKeepRecordsHint": "Leave this unchecked to delete the plugin's saved data along with it.",
+    "pageBridge": {
+      "unsupported": "This page needs a newer version of Securo's plugin bridge.",
+      "notFound": "This page isn't available. The plugin may not be installed in this workspace, or the page was removed.",
+      "unavailable": "This page can't be loaded right now: the plugin runner is unavailable.",
+      "loadFailed": "This page couldn't be loaded.",
+      "backToPlugin": "Back to the plugin"
+    }
   },
   "library": {
     "title": "Бібліотека",

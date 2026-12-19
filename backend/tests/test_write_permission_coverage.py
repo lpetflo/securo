@@ -104,6 +104,12 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     # A read that has to be a POST: the backup password belongs in a body,
     # not in a query string. Same read permission as GET /api/export/backup.
     ("POST", "/api/export/backup"): "exports the workspace it can already read; writes nothing",
+    # A plugin page calls its plugin's actions (ADR 0097): a read-only action
+    # runs for viewers with a read-only token, and the route calls
+    # ctx.require_write() before the runner when the manifest marks it writes.
+    ("POST", "/api/plugins/{owner}/{name}/actions/{action_key}"): (
+        "read-only plugin actions run for viewers; writes actions require write access before the runner call"
+    ),
     # The agents surface, mounted only when AGENTS_ENABLED is on (the test
     # suite turns it on so these are always covered). An LLM connection is
     # the requester's own credential — scoped by `user.id`, never by
@@ -185,6 +191,7 @@ WORKSPACE_READ_ROUTES = {
     ("POST", path) for path in (
         "/api/transactions/import/preview", "/api/assets/import/preview",
         "/api/rules/preview", "/api/export/backup",
+        "/api/plugins/{owner}/{name}/actions/{action_key}",
     )
 }
 

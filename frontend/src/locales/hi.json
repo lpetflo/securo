@@ -175,7 +175,8 @@
     "documentation": "दस्तावेज़",
     "mySubscription": "मेरी सदस्यता",
     "collapseSidebar": "साइडबार छोटा करें",
-    "expandSidebar": "साइडबार बड़ा करें"
+    "expandSidebar": "साइडबार बड़ा करें",
+    "groupPlugins": "Plugins"
   },
   "invoices": {
     "title": "इनवॉइस",
@@ -4815,7 +4816,9 @@
       "agent_tools": "एजेंट टूल",
       "integrations": "इंटीग्रेशन",
       "themes": "थीम",
-      "mcp_servers": "MCP सर्वर"
+      "mcp_servers": "MCP सर्वर",
+      "pages": "Pages",
+      "actions": "Actions"
     },
     "detail": {
       "overview": "अवलोकन",
@@ -4839,7 +4842,10 @@
       "codeNote": "इंस्टॉल करने से पहले, कुछ भी चलने से पहले, दिखता है कि यह किन तक पहुँच सकता है और क्या बदल सकता है।",
       "workspaces": "वर्कस्पेस",
       "anyWorkspace": "व्यक्तिगत और व्यावसायिक",
-      "newerNeedsSecuro": "संस्करण {{version}} के लिए Securo {{securo}} या नया चाहिए।"
+      "newerNeedsSecuro": "संस्करण {{version}} के लिए Securo {{securo}} या नया चाहिए।",
+      "openPage": "Open page",
+      "actionWrites": "Changes data",
+      "actionReads": "Read-only"
     },
     "installedFailed": "इंस्टॉल किए गए प्लगइन लोड नहीं हो सके।",
     "planRecordOnly": {
@@ -4904,7 +4910,11 @@
       "removeMcp": "इसका कुछ भी आपके सर्वर पर नहीं चलता: एजेंट बस इसके सर्वरों को बुलाना बंद कर देते हैं।",
       "mcpServersRemoved": "हटने वाले MCP सर्वर",
       "mcpServersRemovedHint": "उनमें भरे गए मान भी हटा दिए जाते हैं।",
-      "introMcpGone": "नया संस्करण अब ये MCP सर्वर नहीं लाता:"
+      "introMcpGone": "नया संस्करण अब ये MCP सर्वर नहीं लाता:",
+      "pages": "Screens",
+      "pagesHint": "Pages run in a sandboxed frame: they can't read your token, reach the network or change your data on their own.",
+      "actions": "Actions",
+      "actionsHint": "Actions run the plugin's code on the server with the permissions listed below. Calls that change data need write access to this workspace."
     },
     "connections": {
       "title": "कनेक्शन",
@@ -4975,7 +4985,16 @@
       "serviceError": "सेवा ने एक त्रुटि बताई: {{message}}"
     },
     "onlyForBusiness": "केवल व्यावसायिक वर्कस्पेस",
-    "onlyForPersonal": "केवल व्यक्तिगत वर्कस्पेस"
+    "onlyForPersonal": "केवल व्यक्तिगत वर्कस्पेस",
+    "removeKeepRecords": "Keep the plugin's saved data ({{count}} records)",
+    "removeKeepRecordsHint": "Leave this unchecked to delete the plugin's saved data along with it.",
+    "pageBridge": {
+      "unsupported": "This page needs a newer version of Securo's plugin bridge.",
+      "notFound": "This page isn't available. The plugin may not be installed in this workspace, or the page was removed.",
+      "unavailable": "This page can't be loaded right now: the plugin runner is unavailable.",
+      "loadFailed": "This page couldn't be loaded.",
+      "backToPlugin": "Back to the plugin"
+    }
   },
   "library": {
     "title": "लाइब्रेरी",

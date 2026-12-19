@@ -154,6 +154,7 @@ async def create(
             scopes=[s.scope for s in manifest.api_scopes],
             expires_in_days=None,
             commit=False,
+            plugin_id=plugin_id,
         )
         secrets[_API_TOKEN] = raw
         token_id: uuid.UUID | None = token.id
@@ -1096,6 +1097,7 @@ async def follow_manifest(session: AsyncSession, workspace_id: uuid.UUID, manife
                 token_prefix=raw[: len(access_token_service.TOKEN_PREFIX) + 6],
                 token_hash=access_token_service.hash_token(raw),
                 scopes=list(scopes),
+                plugin_id=manifest.id,
                 created_at=_now(),
             )
             session.add(fresh)

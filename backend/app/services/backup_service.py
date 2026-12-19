@@ -54,6 +54,7 @@ from app.models.invoice_schedule import InvoiceSchedule, InvoiceScheduleTerm
 from app.models.mortgage_payment_allocation import MortgagePaymentAllocation
 from app.models.reimbursement_allocation import ReimbursementAllocation
 from app.models.payee import Payee, PayeeMapping, PayeeTaxId
+from app.models.plugin_record import PluginRecord
 from app.models.product import Product, ProductPrice
 from app.models.reconciliation import (
     ReconciliationEvent,
@@ -191,6 +192,7 @@ RESTORE_ORDER: list[str] = [
     "custom_benchmarks",
     "custom_benchmark_components",
     "goals",
+    "plugin_records",
 ]
 
 MODEL_SPECS: dict[str, EntitySpec] = {
@@ -254,6 +256,8 @@ MODEL_SPECS: dict[str, EntitySpec] = {
         "custom_benchmark_components", CustomBenchmarkComponent
     ),
     "goals": EntitySpec("goals", Goal),
+    # A plugin's own records stay with the workspace they belong to (ADR 0097).
+    "plugin_records": EntitySpec("plugin_records", PluginRecord),
 }
 
 
@@ -340,6 +344,7 @@ DATA_NAMES = [
     "assets",
     "asset_values",
     "asset_transactions",
+    "plugin_records",
     "transactions",
     "transaction_category_lines",
     "mortgage_payment_allocations",

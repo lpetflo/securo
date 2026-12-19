@@ -40,6 +40,8 @@ _ROUTE_RESOURCES: dict[str, tuple[str, ...]] = {
     "assets": ("/api/assets", "/api/asset-groups", "/api/price-history"),
     "reports": ("/api/reports", "/api/dashboard"),
     "invoices": ("/api/invoices", "/api/invoice-schedules"),
+    # A plugin asks one of the workspace's AI agents for a text completion (ADR 0097).
+    "ai": ("/api/plugin-ai",),
 }
 
 # Resources whose routes only ever read: a `:write` scope is meaningless.
@@ -51,6 +53,13 @@ _OPEN_TO_ANY_TOKEN: tuple[str, ...] = (
     "/api/timezones",
     "/api/auth/token-info",
 )
+
+# A plugin's own store: any method is open to a token that belongs to a
+# plugin (`AccessToken.plugin_id`, set on connection and action tokens). The
+# routes themselves refuse every other token and require a signed-in
+# member's write access for changes, so no manifest scope is needed for a
+# plugin to keep its own records (ADR 0097).
+_PLUGIN_TOKEN_ROUTES: tuple[str, ...] = ("/api/plugin-store",)
 
 # Routes no token ever opens, because no user is behind them: a provider's
 # webhook is checked by its signature (HMAC over the raw body), never by a
@@ -93,6 +102,8 @@ def required_scope(method: str, path: str) -> Optional[str]:
     """
     if any(_matches(path, p) for p in NO_TOKEN_ROUTES):
         return None
+    if any(_matches(path, p) for p in _PLUGIN_TOKEN_ROUTES):
+        return ""
     is_read = method.upper() in _READ_METHODS
     if is_read and any(_matches(path, p) for p in _OPEN_TO_ANY_TOKEN):
         return ""

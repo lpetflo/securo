@@ -175,7 +175,8 @@
     "documentation": "ドキュメント",
     "mySubscription": "サブスクリプション",
     "collapseSidebar": "サイドバーを折りたたむ",
-    "expandSidebar": "サイドバーを展開する"
+    "expandSidebar": "サイドバーを展開する",
+    "groupPlugins": "Plugins"
   },
   "invoices": {
     "title": "請求書",
@@ -4815,7 +4816,9 @@
       "agent_tools": "エージェントツール",
       "integrations": "連携",
       "themes": "テーマ",
-      "mcp_servers": "MCP サーバー"
+      "mcp_servers": "MCP サーバー",
+      "pages": "Pages",
+      "actions": "Actions"
     },
     "detail": {
       "overview": "概要",
@@ -4839,7 +4842,10 @@
       "codeNote": "インストールすると、何かが実行される前に、接続先と変更できる内容が表示されます。",
       "workspaces": "ワークスペース",
       "anyWorkspace": "個人用とビジネス用",
-      "newerNeedsSecuro": "バージョン {{version}} には Securo {{securo}} 以降が必要です。"
+      "newerNeedsSecuro": "バージョン {{version}} には Securo {{securo}} 以降が必要です。",
+      "openPage": "Open page",
+      "actionWrites": "Changes data",
+      "actionReads": "Read-only"
     },
     "installedFailed": "インストール済みのプラグインを読み込めませんでした。",
     "planRecordOnly": {
@@ -4904,7 +4910,11 @@
       "removeMcp": "サーバー上では何も実行されません。エージェントがそのサーバーを呼ばなくなるだけです。",
       "mcpServersRemoved": "削除される MCP サーバー",
       "mcpServersRemovedHint": "入力した値も一緒に削除されます。",
-      "introMcpGone": "新しいバージョンには、次の MCP サーバーが含まれなくなります:"
+      "introMcpGone": "新しいバージョンには、次の MCP サーバーが含まれなくなります:",
+      "pages": "Screens",
+      "pagesHint": "Pages run in a sandboxed frame: they can't read your token, reach the network or change your data on their own.",
+      "actions": "Actions",
+      "actionsHint": "Actions run the plugin's code on the server with the permissions listed below. Calls that change data need write access to this workspace."
     },
     "connections": {
       "title": "接続",
@@ -4975,7 +4985,16 @@
       "serviceError": "サービスがエラーを返しました：{{message}}"
     },
     "onlyForBusiness": "ビジネス用ワークスペースのみ",
-    "onlyForPersonal": "個人用ワークスペースのみ"
+    "onlyForPersonal": "個人用ワークスペースのみ",
+    "removeKeepRecords": "Keep the plugin's saved data ({{count}} records)",
+    "removeKeepRecordsHint": "Leave this unchecked to delete the plugin's saved data along with it.",
+    "pageBridge": {
+      "unsupported": "This page needs a newer version of Securo's plugin bridge.",
+      "notFound": "This page isn't available. The plugin may not be installed in this workspace, or the page was removed.",
+      "unavailable": "This page can't be loaded right now: the plugin runner is unavailable.",
+      "loadFailed": "This page couldn't be loaded.",
+      "backToPlugin": "Back to the plugin"
+    }
   },
   "library": {
     "title": "ライブラリ",

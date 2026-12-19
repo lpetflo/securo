@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import { CalendarClock, CalendarRange, ChartArea, ChartBarDecreasing, ChartColumnBig, ChartSpline, Sigma, CreditCard, FileClock, Flag, Gauge, HandCoins, Hourglass, LayoutList, Network, PiggyBank, Receipt, Repeat, Scale, Sparkles, Table2, Tags, Target, TrendingUp, Wallet } from 'lucide-react'
 
 import type { ModuleId } from '@/lib/modules'
-import type { InstalledPlugin, LocalizedText, PluginReportDefinition, PluginWidgetDefinition } from '@/types'
+import type { InstalledPlugin, LocalizedText, PluginPageNav, PluginReportDefinition, PluginWidgetDefinition } from '@/types'
 
 /**
  * The library: what someone can place on a surface (widgets on the
@@ -12,6 +12,34 @@ import type { InstalledPlugin, LocalizedText, PluginReportDefinition, PluginWidg
  */
 export type LibraryKind = 'widgets' | 'reports' | 'themes'
 export type Surface = 'dashboard' | 'reports'
+
+/** A plugin page that asks for a spot in the sidebar (ADR 0097). */
+export interface PluginNavPageEntry {
+  id: string
+  pluginId: string
+  pageKey: string
+  title: LocalizedText
+  icon: string
+  section: PluginPageNav['section']
+  path: string
+}
+
+/** Installed plugin pages that declare a sidebar entry, plugin by plugin. */
+export function pluginPageNavEntries(plugins: InstalledPlugin[]): PluginNavPageEntry[] {
+  return plugins.flatMap((plugin) =>
+    (plugin.pages ?? [])
+      .filter((page) => page.nav)
+      .map((page) => ({
+        id: pluginItemId(plugin.plugin_id, `page:${page.key}`),
+        pluginId: plugin.plugin_id,
+        pageKey: page.key,
+        title: page.title,
+        icon: page.nav?.icon || 'puzzle',
+        section: page.nav?.section ?? 'plugins',
+        path: `/p/${plugin.plugin_id}/${page.key}`,
+      })),
+  )
+}
 
 export interface LibraryEntry {
   id: string

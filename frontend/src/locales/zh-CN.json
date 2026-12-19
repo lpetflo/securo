@@ -175,7 +175,8 @@
     "documentation": "文档",
     "mySubscription": "我的订阅",
     "collapseSidebar": "收起侧边栏",
-    "expandSidebar": "展开侧边栏"
+    "expandSidebar": "展开侧边栏",
+    "groupPlugins": "Plugins"
   },
   "invoices": {
     "title": "发票",
@@ -4815,7 +4816,9 @@
       "agent_tools": "智能体工具",
       "integrations": "集成",
       "themes": "主题",
-      "mcp_servers": "MCP 服务器"
+      "mcp_servers": "MCP 服务器",
+      "pages": "Pages",
+      "actions": "Actions"
     },
     "detail": {
       "overview": "概览",
@@ -4839,7 +4842,10 @@
       "codeNote": "安装前会展示它可能访问的网络目标和工作区权限，确认后才会运行。",
       "workspaces": "适用工作区",
       "anyWorkspace": "个人与企业",
-      "newerNeedsSecuro": "版本 {{version}} 需要 Securo {{securo}} 或更高版本。"
+      "newerNeedsSecuro": "版本 {{version}} 需要 Securo {{securo}} 或更高版本。",
+      "openPage": "Open page",
+      "actionWrites": "Changes data",
+      "actionReads": "Read-only"
     },
     "installedFailed": "无法加载已安装的插件。",
     "planRecordOnly": {
@@ -4904,7 +4910,11 @@
       "removeMcp": "它不会在你的服务器上运行任何内容：智能体只是不再调用它的服务器。",
       "mcpServersRemoved": "将移除的 MCP 服务器",
       "mcpServersRemovedHint": "其中填写的值会一并删除。",
-      "introMcpGone": "新版本不再包含以下 MCP 服务器："
+      "introMcpGone": "新版本不再包含以下 MCP 服务器：",
+      "pages": "Screens",
+      "pagesHint": "Pages run in a sandboxed frame: they can't read your token, reach the network or change your data on their own.",
+      "actions": "Actions",
+      "actionsHint": "Actions run the plugin's code on the server with the permissions listed below. Calls that change data need write access to this workspace."
     },
     "connections": {
       "title": "连接",
@@ -4975,7 +4985,16 @@
       "serviceError": "该服务返回错误：{{message}}"
     },
     "onlyForBusiness": "仅限企业工作区",
-    "onlyForPersonal": "仅限个人工作区"
+    "onlyForPersonal": "仅限个人工作区",
+    "removeKeepRecords": "Keep the plugin's saved data ({{count}} records)",
+    "removeKeepRecordsHint": "Leave this unchecked to delete the plugin's saved data along with it.",
+    "pageBridge": {
+      "unsupported": "This page needs a newer version of Securo's plugin bridge.",
+      "notFound": "This page isn't available. The plugin may not be installed in this workspace, or the page was removed.",
+      "unavailable": "This page can't be loaded right now: the plugin runner is unavailable.",
+      "loadFailed": "This page couldn't be loaded.",
+      "backToPlugin": "Back to the plugin"
+    }
   },
   "library": {
     "title": "资源库",

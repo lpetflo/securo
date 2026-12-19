@@ -93,6 +93,8 @@ import type {
   PluginCatalogEntry,
   PluginPlan,
   PluginDetail,
+  PluginPageBundle,
+  PluginRecord,
   RuleImportResponse,
   RulePreviewResponse,
   ImportLog,
@@ -2936,13 +2938,62 @@ export const plugins = {
     return data
   },
   /** Applies the plan the user saw; the server answers 409 if it changed since. */
-  apply: async (pluginId: string, plan: PluginPlan): Promise<PluginPlan> => {
+  apply: async (pluginId: string, plan: PluginPlan, options?: { keepRecords?: boolean }): Promise<PluginPlan> => {
     const { data } = await api.post(`/plugins/${pluginId}/apply`, {
       action: plan.action,
       commit: plan.commit,
       token: plan.token,
+      keep_records: options?.keepRecords ?? false,
     })
     return data
+  },
+  /** A page's JS/CSS bundle from the installed commit, ready for the sandboxed frame (ADR 0097). */
+  pageBundle: async (pluginId: string, pageKey: string): Promise<PluginPageBundle> => {
+    const { data } = await api.get(`/plugins/${pluginId}/pages/${encodeURIComponent(pageKey)}/bundle`)
+    return data
+  },
+  /** Call one of a plugin page's actions; the plugin's code runs in the runner. */
+  runAction: async (pluginId: string, actionKey: string, args: Record<string, unknown> = {}): Promise<unknown> => {
+    const { data } = await api.post(`/plugins/${pluginId}/actions/${encodeURIComponent(actionKey)}`, { args })
+    return data.result
+  },
+  /** Records a plugin keeps in this workspace, for its page's bridge. */
+  recordList: async (
+    pluginId: string,
+    collection: string,
+    params?: { prefix?: string; limit?: number },
+  ): Promise<PluginRecord[]> => {
+    const { data } = await api.get(`/plugins/${pluginId}/records/${encodeURIComponent(collection)}`, { params })
+    return data
+  },
+  recordGet: async (pluginId: string, collection: string, key: string): Promise<PluginRecord | null> => {
+    try {
+      const { data } = await api.get(
+        `/plugins/${pluginId}/records/${encodeURIComponent(collection)}/${encodeURIComponent(key)}`,
+      )
+      return data
+    } catch (error) {
+      if ((error as { response?: { status?: number } }).response?.status === 404) return null
+      throw error
+    }
+  },
+  recordPut: async (
+    pluginId: string,
+    collection: string,
+    key: string,
+    body: { data: unknown; expected_version?: number },
+  ): Promise<PluginRecord> => {
+    const { data } = await api.put(
+      `/plugins/${pluginId}/records/${encodeURIComponent(collection)}/${encodeURIComponent(key)}`,
+      body,
+    )
+    return data
+  },
+  recordDelete: async (pluginId: string, collection: string, key: string, expectedVersion?: number): Promise<void> => {
+    await api.delete(
+      `/plugins/${pluginId}/records/${encodeURIComponent(collection)}/${encodeURIComponent(key)}`,
+      { params: expectedVersion !== undefined ? { expected_version: expectedVersion } : undefined },
+    )
   },
   /** Connections made through plugins with code in this workspace. */
   connections: async (): Promise<PluginConnection[]> => {

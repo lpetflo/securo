@@ -24,7 +24,7 @@ from app.models.rule import Rule
 from app.models.workspace import Workspace
 from app.models.plugin_connection import PluginConnection
 from app.models.workspace_plugin import WorkspacePlugin
-from app.plugins import connections, index, logos, runner, sync
+from app.plugins import connections, index, logos, runner, store as plugin_store, sync
 from app.plugins.manifest import Manifest, parse_manifest, version_tuple
 from app.services.category_defaults import DEFAULT_CATEGORIES, DEFAULT_GROUPS
 from app.services.rule_packs import built_in_packs
@@ -104,6 +104,12 @@ class CodeConsent:
     """False for a plugin that only describes MCP servers: nothing of it runs."""
     removed_mcp_servers: list[dict[str, Any]] | None = None
     """On an update: MCP servers the new version no longer brings."""
+    actions: list[dict[str, Any]] | None = None
+    """Methods the plugin's page may call (ADR 0097)."""
+    pages: list[dict[str, Any]] | None = None
+    """Screens the plugin mounts sandboxed (ADR 0097)."""
+    records: int = 0
+    """Records the plugin keeps in this workspace's store."""
 
 
 @dataclass(frozen=True)
@@ -210,6 +216,8 @@ def contents(manifest: Manifest) -> dict[str, list[dict[str, Any]]]:
             {"key": m.key, "name": m.name, "description": m.description, "host": m.host}
             for m in manifest.contributes.mcp_servers
         ],
+        "pages": [p.model_dump() for p in manifest.contributes.pages],
+        "actions": [a.model_dump() for a in manifest.contributes.actions],
         "themes": [t.model_dump() for t in manifest.contributes.themes],
         "reports": [
             r.model_dump(include={"key", "name", "description", "code", "inputs", "measure", "group_by", "chart"})
@@ -344,6 +352,7 @@ async def _consent(
             network=[], api_scopes=[], integrations=[], new_hosts=[], new_scopes=[], connections=0,
             mcp_servers=[], runs_code=False, removed_mcp_servers=removed_servers,
         )
+    records = await plugin_store.count_records(session, workspace_id, plugin_id)
     count = await session.scalar(
         select(func.count()).select_from(PluginConnection).where(
             PluginConnection.workspace_id == workspace_id,
@@ -379,6 +388,9 @@ async def _consent(
         # Whether what comes next runs code: the incoming version on an update.
         runs_code=manifest.has_code if manifest is not None else shown.has_code,
         removed_mcp_servers=removed_servers,
+        actions=[a.model_dump() for a in shown.contributes.actions],
+        pages=[p.model_dump() for p in shown.contributes.pages],
+        records=records,
         new_hosts=sorted({h.host for h in shown.network} - old_hosts) if current and manifest else [],
         new_scopes=sorted({a.scope for a in shown.api_scopes} - old_scopes) if current and manifest else [],
         connections=int(count or 0),
@@ -398,8 +410,13 @@ async def apply(
     token: str,
     lang: str,
     is_owner: bool = False,
+    keep_records: bool = False,
 ) -> PluginPlan:
-    """Carry out the confirmed plan; `PluginChanged` or `sync.SyncPlanChanged` if it moved."""
+    """Carry out the confirmed plan; `PluginChanged` or `sync.SyncPlanChanged` if it moved.
+
+    On removal, `keep_records` leaves the plugin's workspace store in place so
+    a later install finds its records again; otherwise they are deleted.
+    """
     target_commit, manifest, checksum, entry = await _target(session, workspace_id, plugin_id, action)
     if target_commit != commit:
         raise PluginChanged
@@ -454,6 +471,8 @@ async def apply(
         if manifest is None or target_commit is None:  # removing
             if record is not None:
                 await session.delete(record)
+            if not keep_records:
+                await plugin_store.delete_plugin(session, workspace_id, plugin_id)
         else:
             if record is None:
                 record = WorkspacePlugin(workspace_id=workspace_id, plugin_id=plugin_id, installed_by=user_id)

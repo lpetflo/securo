@@ -1085,6 +1085,63 @@ export interface PluginTheme {
   font?: 'sans' | 'mono' | 'serif' | null
 }
 
+/** Where a plugin page sits in the sidebar (`plugins` is its own section). */
+export interface PluginPageNav {
+  section: 'accounts' | 'analysis' | 'setup' | 'plugins'
+  icon: string
+}
+
+/** A page a plugin brings: a JS bundle Securo mounts in a sandboxed iframe (ADR 0097). */
+export interface PluginPageDefinition {
+  key: string
+  title: LocalizedText
+  description?: LocalizedText | null
+  entry: string
+  style?: string | null
+  nav?: PluginPageNav | null
+}
+
+/** A plugin method its page may call (ADR 0097). */
+export interface PluginActionDefinition {
+  key: string
+  name?: LocalizedText | null
+  description?: LocalizedText | null
+  writes: boolean
+}
+
+/** A page's bundle, ready to embed in the sandboxed frame: JS/CSS escaped for
+ *  inline use, and the base64 SHA-256 hashes its CSP allows. */
+export interface PluginPageBundle {
+  key: string
+  title: LocalizedText
+  description?: LocalizedText | null
+  js: string
+  css?: string | null
+  script_sha256: string
+  style_sha256?: string | null
+  sdk_major: number
+  scopes: string[]
+  actions: PluginActionDefinition[]
+}
+
+/** One document in a plugin's workspace store (ADR 0097). */
+export interface PluginRecord {
+  collection: string
+  key: string
+  data: unknown
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+/** An agent a plugin may ask for a completion (ADR 0097). */
+export interface PluginAiAgent {
+  id: string
+  name: string
+  model?: string | null
+  is_default: boolean
+}
+
 export interface InstalledPlugin {
   plugin_id: string
   name: LocalizedText
@@ -1103,6 +1160,10 @@ export interface InstalledPlugin {
   reports?: PluginReportDefinition[]
   /** Dashboard widgets it adds to the library (ADR 0034). */
   widgets?: PluginWidgetDefinition[]
+  /** Pages it adds to the sidebar and its own screens (ADR 0097). */
+  pages?: PluginPageDefinition[]
+  /** Methods its pages may call (ADR 0097). */
+  actions?: PluginActionDefinition[]
 }
 
 export type PluginConnectionStatus = 'pending' | 'active' | 'error' | 'needs_auth'
@@ -1150,6 +1211,12 @@ export interface PluginCodeConsent {
   runs_code?: boolean
   /** On an update: MCP servers the new version no longer brings. */
   removed_mcp_servers?: { key: string; name: Record<string, string>; host: string }[] | null
+  /** Methods its page may call (ADR 0097). */
+  actions?: PluginActionDefinition[]
+  /** Screens it mounts sandboxed (ADR 0097). */
+  pages?: PluginPageDefinition[]
+  /** Records the plugin keeps in this workspace's store (kept or deleted on removal). */
+  records?: number
 }
 
 export interface PluginCatalogEntry {
@@ -1330,6 +1397,8 @@ export interface PluginContents {
   themes?: PluginTheme[]
   reports?: PluginReportDefinition[]
   widgets?: PluginWidgetDefinition[]
+  pages?: PluginPageDefinition[]
+  actions?: PluginActionDefinition[]
 }
 
 /** One plugin opened from the catalog. */

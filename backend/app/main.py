@@ -65,6 +65,7 @@ from app.api.account_email import router as account_email_router
 from app.api.users_me import router as users_me_router
 from app.api.access_tokens import router as access_tokens_router, token_info_router
 from app.api.plugins import router as plugins_router
+from app.api.plugin_store import router as plugin_store_router
 from app.api.ui_layouts import router as ui_layouts_router
 from app.api.admin import router as admin_router, check_registration_enabled
 from app.core.auth import SESSION_TOKEN_HEADER, fastapi_users
@@ -433,6 +434,7 @@ app.include_router(invitations_router)
 app.include_router(access_tokens_router)
 app.include_router(token_info_router)
 app.include_router(plugins_router)
+app.include_router(plugin_store_router)
 app.include_router(ui_layouts_router)
 app.include_router(admin_router)
 app.include_router(access_log_router)
@@ -473,6 +475,8 @@ if os.getenv("AGENTS_ENABLED", "false").strip().lower() in ("1", "true", "yes", 
         from app.api.document_extractions import router as document_ai_router
         # The agent for what the rules leave uncategorized (ADR 0076).
         from app.api.category_fallback import router as category_fallback_router
+        # One-shot completions for plugins (ADR 0097).
+        from app.agents.api.plugin_ai import router as plugin_ai_router
 
         # Mount literal-prefix routers (conversations, connections,
         # mcp-tokens) BEFORE the generic agents router so paths like
@@ -492,6 +496,7 @@ if os.getenv("AGENTS_ENABLED", "false").strip().lower() in ("1", "true", "yes", 
         app.include_router(agents_knowledge_router)
         app.include_router(document_ai_router)
         app.include_router(category_fallback_router)
+        app.include_router(plugin_ai_router)
         logger.info("Agents feature enabled — mounted /api/agents routes")
     except Exception:
         logger.exception("Agents feature flag is on but import failed; routes not mounted")

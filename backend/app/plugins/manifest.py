@@ -35,7 +35,8 @@ NAME_MAX = 100
 #: Contributions applied as data: nothing of the plugin runs.
 DATA_KINDS = frozenset({"category_groups", "categories", "rules"})
 #: Contributions that run the plugin's code, in the plugin runner.
-CODE_KINDS = frozenset({"integrations"})
+#: Pages ship a JS bundle inside the code archive and call the plugin's actions (ADR 0097).
+CODE_KINDS = frozenset({"integrations", "actions", "pages"})
 #: Contributions to the interface, drawn by Securo's own components (a code report computes its view in the runner).
 UI_KINDS = frozenset({"themes", "reports", "widgets"})
 #: Contributions the agents use: described, never run (ADR 0069).
@@ -599,11 +600,68 @@ class Widget(Report):
         return self
 
 
+#: How many pages and actions a plugin may bring.
+MAX_PAGES = 10
+MAX_ACTIONS = 20
+
+
+class PageNav(_Model):
+    """Where a plugin page sits in the sidebar. `plugins` is its own section."""
+
+    section: Literal["accounts", "analysis", "setup", "plugins"] = "plugins"
+    icon: str = Field(default="puzzle", max_length=50)
+
+
+class Page(_Model):
+    """A page a plugin brings: a JS bundle Securo mounts in a sandboxed iframe (ADR 0097).
+
+    The bundle ships inside the plugin's code archive and is served from the
+    commit the workspace installed. `style` is an optional stylesheet shipped
+    beside it. A page reaches Securo only through the host bridge, checked
+    against the manifest: the plugin's store and actions, and the reads its
+    `api_scopes` cover.
+    """
+
+    key: str = Field(pattern=KEY_PATTERN)
+    title: Name
+    description: Text | None = None
+    entry: str = Field(pattern=PATH_PATTERN, max_length=200)
+    style: str | None = Field(default=None, pattern=PATH_PATTERN, max_length=200)
+    nav: PageNav | None = None
+
+    @model_validator(mode="after")
+    def _bundle_files(self) -> Page:
+        for field, path, suffix in (("entry", self.entry, ".js"), ("style", self.style, ".css")):
+            if path is None:
+                continue
+            if ".." in path.split("/"):
+                raise ValueError(f"page {self.key}: {field} must be a path inside the plugin")
+            if not path.endswith(suffix):
+                raise ValueError(f"page {self.key}: {field} must end with {suffix}")
+        return self
+
+
+class PluginAction(_Model):
+    """A method of the plugin's code that its page may call (ADR 0097).
+
+    `writes` marks actions that change data — the workspace or the plugin's
+    store. Calling one needs write access to the workspace; a viewer's call
+    gets a read-only token.
+    """
+
+    key: str = Field(pattern=KEY_PATTERN)
+    name: Text | None = None
+    description: Text | None = None
+    writes: bool = False
+
+
 class Contributes(_Model):
     category_groups: list[CategoryGroup] = []
     categories: list[Category] = []
     rules: list[Rule] = []
     integrations: list[Integration] = []
+    actions: list[PluginAction] = Field(default=[], max_length=MAX_ACTIONS)
+    pages: list[Page] = Field(default=[], max_length=MAX_PAGES)
     themes: list[Theme] = Field(default=[], max_length=50)
     reports: list[Report] = Field(default=[], max_length=20)
     widgets: list[Widget] = Field(default=[], max_length=20)
@@ -618,13 +676,16 @@ class Contributes(_Model):
             or self.categories
             or self.rules
             or self.integrations
+            or self.actions
+            or self.pages
             or self.themes
             or self.reports
             or self.widgets
         ):
             raise ValueError("contributes nothing")
         for kind in (
-            "category_groups", "categories", "rules", "integrations", "themes", "reports", "widgets", "mcp_servers",
+            "category_groups", "categories", "rules", "integrations", "actions", "pages",
+            "themes", "reports", "widgets", "mcp_servers",
         ):
             keys = [item.key for item in getattr(self, kind)]
             if len(keys) != len(set(keys)):
@@ -687,6 +748,8 @@ class Manifest(_Model):
     def _code_is_declared(self) -> Manifest:
         if self.contributes.integrations and self.runtime is None:
             raise ValueError("integrations need a runtime")
+        if (self.contributes.actions or self.contributes.pages) and self.runtime is None:
+            raise ValueError("actions and pages need a runtime")
         if self.runtime is None and (self.api_scopes or self.logos):
             raise ValueError("api_scopes and logos are only for plugins with a runtime")
         if self.network and not self.reaches_out:
@@ -700,8 +763,12 @@ class Manifest(_Model):
         code_reports = [r for r in [*self.contributes.reports, *self.contributes.widgets] if r.code]
         if code_reports and self.runtime is None:
             raise ValueError("code reports and widgets need a runtime")
-        if self.runtime is not None and not (self.contributes.integrations or code_reports):
-            raise ValueError("a runtime needs something to run: add an integration, or a code report or widget")
+        if self.runtime is not None and not (
+            self.contributes.integrations or self.contributes.actions or self.contributes.pages or code_reports
+        ):
+            raise ValueError(
+                "a runtime needs something to run: add an integration, actions, pages, or a code report or widget"
+            )
         granted = {a.scope for a in self.api_scopes}
         for report in code_reports:
             for name in report.inputs:

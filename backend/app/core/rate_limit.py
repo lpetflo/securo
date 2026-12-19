@@ -180,3 +180,13 @@ agents_transcription_rate_limit = RateLimiter(
     scope="agents_transcription",
     unavailable_status=503,
 )
+
+# Plugin completions spend the same provider tokens as chat (ADR 0097), with
+# the chat's ceiling in a bucket of their own: a plugin analyzing a batch
+# shouldn't starve the person's own chat, nor the other way around.
+plugin_ai_rate_limit = RateLimiter(
+    max_requests=_agents_chat_ceiling,
+    window_seconds=60,
+    scope="plugin_ai",
+    unavailable_status=503,
+)

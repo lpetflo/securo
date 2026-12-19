@@ -175,7 +175,8 @@
     "documentation": "Documentatie",
     "mySubscription": "Mijn abonnement",
     "collapseSidebar": "Zijbalk inklappen",
-    "expandSidebar": "Zijbalk uitklappen"
+    "expandSidebar": "Zijbalk uitklappen",
+    "groupPlugins": "Plugins"
   },
   "invoices": {
     "title": "Invoices",
@@ -4817,7 +4818,9 @@
       "agent_tools": "Agenttools",
       "integrations": "Integraties",
       "themes": "Thema's",
-      "mcp_servers": "MCP-servers"
+      "mcp_servers": "MCP-servers",
+      "pages": "Pages",
+      "actions": "Actions"
     },
     "detail": {
       "overview": "Overzicht",
@@ -4841,7 +4844,10 @@
       "codeNote": "Installeren toont wat de plugin mag bereiken en wijzigen voordat er iets draait.",
       "workspaces": "Workspaces",
       "anyWorkspace": "Persoonlijk en zakelijk",
-      "newerNeedsSecuro": "Versie {{version}} vereist Securo {{securo}} of nieuwer."
+      "newerNeedsSecuro": "Versie {{version}} vereist Securo {{securo}} of nieuwer.",
+      "openPage": "Open page",
+      "actionWrites": "Changes data",
+      "actionReads": "Read-only"
     },
     "installedFailed": "De geïnstalleerde plugins konden niet worden geladen.",
     "planRecordOnly": {
@@ -4906,7 +4912,11 @@
       "removeMcp": "Niets ervan draait op je server: de agents roepen zijn servers gewoon niet meer aan.",
       "mcpServersRemoved": "MCP-servers die verdwijnen",
       "mcpServersRemovedHint": "De ingevulde waarden worden mee verwijderd.",
-      "introMcpGone": "De nieuwe versie brengt deze MCP-servers niet meer mee:"
+      "introMcpGone": "De nieuwe versie brengt deze MCP-servers niet meer mee:",
+      "pages": "Screens",
+      "pagesHint": "Pages run in a sandboxed frame: they can't read your token, reach the network or change your data on their own.",
+      "actions": "Actions",
+      "actionsHint": "Actions run the plugin's code on the server with the permissions listed below. Calls that change data need write access to this workspace."
     },
     "connections": {
       "title": "Koppelingen",
@@ -4977,7 +4987,16 @@
       "serviceError": "De dienst meldde een fout: {{message}}"
     },
     "onlyForBusiness": "Alleen zakelijke workspaces",
-    "onlyForPersonal": "Alleen persoonlijke workspaces"
+    "onlyForPersonal": "Alleen persoonlijke workspaces",
+    "removeKeepRecords": "Keep the plugin's saved data ({{count}} records)",
+    "removeKeepRecordsHint": "Leave this unchecked to delete the plugin's saved data along with it.",
+    "pageBridge": {
+      "unsupported": "This page needs a newer version of Securo's plugin bridge.",
+      "notFound": "This page isn't available. The plugin may not be installed in this workspace, or the page was removed.",
+      "unavailable": "This page can't be loaded right now: the plugin runner is unavailable.",
+      "loadFailed": "This page couldn't be loaded.",
+      "backToPlugin": "Back to the plugin"
+    }
   },
   "library": {
     "title": "Bibliotheek",

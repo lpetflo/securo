@@ -232,6 +232,34 @@ async def count_assistant_messages(
     return int(await session.scalar(query) or 0)
 
 
+async def count_plugin_completions(
+    session: AsyncSession, user_id: uuid.UUID, *, today: Optional[date] = None
+) -> int:
+    """AI completions plugins ran on the instance's own LLM this month (ADR 0097).
+
+    Recorded in `agent_llm_usage` with `kind="plugin"` under the assistant's
+    owner (the workspace's creator on a managed instance), so they share the
+    monthly assistant-message allowance of the account that pays for them.
+    """
+    if not feature_flag("AGENTS_ENABLED"):
+        return 0
+    from app.agents.models.usage import LlmUsage
+
+    zone = await get_timezone(session)
+    start, end = _month(zone, today or today_in(zone))
+    query = (
+        select(func.count())
+        .select_from(LlmUsage)
+        .where(
+            LlmUsage.user_id == user_id,
+            LlmUsage.kind == "plugin",
+            LlmUsage.created_at >= start,
+            LlmUsage.created_at < end,
+        )
+    )
+    return int(await session.scalar(query) or 0)
+
+
 def _refuse(counter: str, current: int, maximum: int) -> HTTPException:
     return HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
@@ -355,7 +383,7 @@ async def check_assistant_message(
     maximum = limits[ASSISTANT_MESSAGES]
     if maximum is None:
         return
-    current = await count_assistant_messages(session, owner)
+    current = await count_assistant_messages(session, owner) + await count_plugin_completions(session, owner)
     if current >= maximum:
         raise _refuse(ASSISTANT_MESSAGES, current, maximum)
 
@@ -389,7 +417,9 @@ async def _current_counts(session: AsyncSession, user_id: uuid.UUID) -> tuple[di
         BUSINESS_WORKSPACES: await count_workspaces(session, user_id, "business"),
         BANK_CONNECTIONS: await count_bank_connections(session, user_id),
         MEMBERS_PER_WORKSPACE: max(members, default=0),
-        ASSISTANT_MESSAGES: await count_assistant_messages(session, user_id),
+        ASSISTANT_MESSAGES: (
+            await count_assistant_messages(session, user_id) + await count_plugin_completions(session, user_id)
+        ),
     }
     return current, members
 
